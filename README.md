@@ -4,7 +4,7 @@ OptiMax Starter 是一个可直接运行的企业级管理后台脚手架：内�
 
 [使用此模板创建新项目](https://github.com/wherexml/optimax-starter/generate) | [新项目初始化流程](#从-github-template-初始化新项目) | [派生项目增量升级](./docs/UPGRADE.md)
 
-![资产台账](docs/images/assets.png)
+![概览双视图 Bento 控制台](docs/images/overview.png)
 
 ## 近期更新亮点
 
@@ -32,7 +32,23 @@ Demo 入口：[/demo/forms?dialog=create](http://127.0.0.1:38140/demo/forms?dial
 
 系统内置超级管理员（`super_admin`）、管理员（`admin`）和成员（`member`）三层角色及持久化模块权限矩阵。所有读写与 Agent 接口均在服务端按实时有效权限裁决，前端菜单隐藏与无权限路由回跳仅用于展示体验。侧栏遵循最多二级规范，桌面展开态随内容在 `208px`–`264px` 自适应并支持截断即时 `Tooltip`，打开智能助理或窄视口自动收起为 `64px` 图标轨（保留全量 `aria-label` 与右侧即时 `Tooltip`），移动端自动切换为抽屉；`Cmd/Ctrl+K` 打开快速导航支持页面与业务实体直达，右侧可选 AI 智能助理支持 `/` 指令、`@` 实体提及与流式工具协作（详见 [前端助理文档](./apps/web/src/features/assistant/README.md)）。
 
-![折叠侧栏](docs/images/sidebar-compact.png)
+### 界面预览
+
+#### 1. 千级资产台账与顶部联动结构分析
+
+![资产台账与顶部结构分析](docs/images/assets.png)
+
+#### 2. 资产独立可视化详情页与 Canvas2D 全域超大图
+
+![资产独立可视化详情页与 Canvas2D 超大图](docs/images/asset-detail-supergraph.png)
+
+#### 3. 折叠侧栏即时 Tooltip、容器查询重排与 AI 智能助理协作
+
+![折叠侧栏即时提示、容器查询重排与 AI 智能助理协作](docs/images/sidebar-compact.png)
+
+#### 4. 三层角色与模块权限矩阵
+
+![三层角色与模块权限矩阵](docs/images/permissions.png)
 
 ## 技术栈
 

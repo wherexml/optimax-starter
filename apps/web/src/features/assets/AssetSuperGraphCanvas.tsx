@@ -106,23 +106,80 @@ function edgeStrokeColor(
   return GRAPH_DOWNSTREAM_COLOR;
 }
 
-function drawArrowHead(
+function hashEdgeKey(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function computeEdgeControlPoint(
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+  edgeKey: string,
+  curveOpposite = false,
+): { cx: number; cy: number } {
+  const dx = tx - sx;
+  const dy = ty - sy;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1e-3) return { cx: sx, cy: sy };
+  const nx = -dy / dist;
+  const ny = dx / dist;
+  const h = hashEdgeKey(edgeKey);
+  const sign = curveOpposite ? -1 : 1;
+  const ratio = curveOpposite ? 0.26 + ((h & 0x7f) / 127) * 0.06 : 0.18 + ((h & 0xff) / 255) * 0.1;
+  const offset = clamp(dist * ratio, Math.min(dist * 0.35, 8), 160) * sign;
+  return {
+    cx: (sx + tx) * 0.5 + nx * offset,
+    cy: (sy + ty) * 0.5 + ny * offset,
+  };
+}
+
+function quadPointAt(
+  sx: number,
+  sy: number,
+  cx: number,
+  cy: number,
+  tx: number,
+  ty: number,
+  u: number,
+): { x: number; y: number } {
+  const inv = 1 - u;
+  return {
+    x: inv * inv * sx + 2 * inv * u * cx + u * u * tx,
+    y: inv * inv * sy + 2 * inv * u * cy + u * u * ty,
+  };
+}
+
+function drawCurvedArrowHead(
   ctx: CanvasRenderingContext2D,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
+  sx: number,
+  sy: number,
+  cx: number,
+  cy: number,
+  tx: number,
+  ty: number,
   targetRadius: number,
   size: number,
 ) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy);
-  if (len < targetRadius + size * 2) return;
-  const ux = dx / len;
-  const uy = dy / len;
-  const tipX = x2 - ux * targetRadius;
-  const tipY = y2 - uy * targetRadius;
+  const chordLen = Math.hypot(tx - sx, ty - sy);
+  if (chordLen < targetRadius + size * 2) return;
+  let tdx = tx - cx;
+  let tdy = ty - cy;
+  let tlen = Math.hypot(tdx, tdy);
+  if (tlen < 1e-2) {
+    tdx = tx - sx;
+    tdy = ty - sy;
+    tlen = chordLen;
+  }
+  const ux = tdx / tlen;
+  const uy = tdy / tlen;
+  const tipX = tx - ux * targetRadius;
+  const tipY = ty - uy * targetRadius;
   const baseX = tipX - ux * size;
   const baseY = tipY - uy * size;
   const perpX = -uy * (size * 0.5);
@@ -245,6 +302,7 @@ export function AssetSuperGraphCanvas({
     const anchorRayPaths = new Map<string, Path2D>();
     const inEdges = new Map<string, AssetGraphEdge[]>();
     const outEdges = new Map<string, AssetGraphEdge[]>();
+    const edgeControlMap = new Map<string, { cx: number; cy: number }>();
     const memberBounds = new Map<
       string,
       { minX: number; minY: number; maxX: number; maxY: number }
@@ -317,10 +375,19 @@ export function AssetSuperGraphCanvas({
         }
         continue;
       }
+      const ctrl = computeEdgeControlPoint(
+        s.x,
+        s.y,
+        t.x,
+        t.y,
+        e.id,
+        e.linkType === "INFRA_DEPENDENCY",
+      );
+      edgeControlMap.set(e.id, ctrl);
       const p = domainEdgePaths.get(s.domain);
       if (p) {
         p.moveTo(s.x, s.y);
-        p.lineTo(t.x, t.y);
+        p.quadraticCurveTo(ctrl.cx, ctrl.cy, t.x, t.y);
       }
       const outs = outEdges.get(e.sourceId);
       if (outs) outs.push(e);
@@ -362,6 +429,7 @@ export function AssetSuperGraphCanvas({
       domainNodePaths,
       domainEdgePaths,
       anchorRayPaths,
+      edgeControlMap,
       inEdges,
       outEdges,
       sectorBounds,
@@ -877,6 +945,17 @@ export function AssetSuperGraphCanvas({
           const inActivePath = pathEdgeIdx !== undefined;
           const color = edgeStrokeColor(edge, subgraph.seedNodeId, subgraph.nodeRoles);
 
+          const ctrl =
+            graphCache.edgeControlMap.get(edge.id) ??
+            computeEdgeControlPoint(
+              s.x,
+              s.y,
+              t.x,
+              t.y,
+              edge.id,
+              edge.linkType === "INFRA_DEPENDENCY",
+            );
+
           ctx.save();
           ctx.strokeStyle = color;
           ctx.lineWidth = (inActivePath ? pathScreenPx : hiScreenPx) * px;
@@ -888,17 +967,27 @@ export function AssetSuperGraphCanvas({
               ? 0.55
               : 0.85;
           if (edge.linkType === "INFRA_DEPENDENCY") {
-            ctx.setLineDash([4 * px, 3 * px]);
+            ctx.setLineDash([5 * px, 4 * px]);
           }
           ctx.beginPath();
           ctx.moveTo(s.x, s.y);
-          ctx.lineTo(t.x, t.y);
+          ctx.quadraticCurveTo(ctrl.cx, ctrl.cy, t.x, t.y);
           ctx.stroke();
           ctx.setLineDash([]);
 
           if (!hasPath || inActivePath) {
             ctx.fillStyle = color;
-            drawArrowHead(ctx, s.x, s.y, t.x, t.y, hiRadius(t) * 1.25 + px, 4.4 * px);
+            drawCurvedArrowHead(
+              ctx,
+              s.x,
+              s.y,
+              ctrl.cx,
+              ctrl.cy,
+              t.x,
+              t.y,
+              hiRadius(t) * 1.25 + 1.5 * px,
+              4.5 * px,
+            );
           }
 
           if (inActivePath && pathSets && pathEdgeIdx !== undefined) {
@@ -906,21 +995,29 @@ export function AssetSuperGraphCanvas({
               (pulse * pathSets.totalEdges - pathEdgeIdx + pathSets.totalEdges) %
               pathSets.totalEdges;
             if (p <= 1) {
+              const dot = quadPointAt(s.x, s.y, ctrl.cx, ctrl.cy, t.x, t.y, p);
               ctx.globalAlpha = 1;
-              ctx.fillStyle = GRAPH_BRAND_COLOR;
+              ctx.fillStyle = "#ffffff";
               ctx.beginPath();
-              ctx.arc(s.x + (t.x - s.x) * p, s.y + (t.y - s.y) * p, 3.3 * px, 0, Math.PI * 2);
+              ctx.arc(dot.x, dot.y, 2.4 * px, 0, Math.PI * 2);
               ctx.fill();
+              ctx.strokeStyle = GRAPH_BRAND_COLOR;
+              ctx.lineWidth = 1.15 * px;
+              ctx.stroke();
             }
           } else if (
             !hasPath &&
             (edge.linkType === "DATA_FLOW" || edge.linkType === "COLLABORATES_WITH")
           ) {
-            ctx.globalAlpha = 0.82;
-            ctx.fillStyle = color;
+            const dot = quadPointAt(s.x, s.y, ctrl.cx, ctrl.cy, t.x, t.y, pulse);
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = "#ffffff";
             ctx.beginPath();
-            ctx.arc(s.x + (t.x - s.x) * pulse, s.y + (t.y - s.y) * pulse, 2.2 * px, 0, Math.PI * 2);
+            ctx.arc(dot.x, dot.y, 1.9 * px, 0, Math.PI * 2);
             ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 0.95 * px;
+            ctx.stroke();
           }
           ctx.restore();
         }
@@ -1033,20 +1130,31 @@ export function AssetSuperGraphCanvas({
         ctx.save();
         ctx.lineWidth = 1.05 * px;
         ctx.globalAlpha = total > 140 ? 0.36 : total > 45 ? 0.58 : 0.88;
-        const strokeGroup = (edges: AssetGraphEdge[], color: string, incoming: boolean) => {
+        const strokeGroup = (edges: AssetGraphEdge[], color: string) => {
           if (!edges.length) return;
           ctx.strokeStyle = color;
           ctx.beginPath();
           for (const e of edges) {
-            const other = graphCache.nodeMap.get(incoming ? e.sourceId : e.targetId);
-            if (!other) continue;
-            ctx.moveTo(selEntity.x, selEntity.y);
-            ctx.lineTo(other.x, other.y);
+            const src = graphCache.nodeMap.get(e.sourceId);
+            const dst = graphCache.nodeMap.get(e.targetId);
+            if (!src || !dst) continue;
+            const ctrl =
+              graphCache.edgeControlMap.get(e.id) ??
+              computeEdgeControlPoint(
+                src.x,
+                src.y,
+                dst.x,
+                dst.y,
+                e.id,
+                e.linkType === "INFRA_DEPENDENCY",
+              );
+            ctx.moveTo(src.x, src.y);
+            ctx.quadraticCurveTo(ctrl.cx, ctrl.cy, dst.x, dst.y);
           }
           ctx.stroke();
         };
-        strokeGroup(selIns, GRAPH_UPSTREAM_COLOR, true);
-        strokeGroup(selOuts, GRAPH_DOWNSTREAM_COLOR, false);
+        strokeGroup(selIns, GRAPH_UPSTREAM_COLOR);
+        strokeGroup(selOuts, GRAPH_DOWNSTREAM_COLOR);
 
         ctx.globalAlpha = 1;
         ctx.strokeStyle = bgColor;
@@ -1064,21 +1172,61 @@ export function AssetSuperGraphCanvas({
         }
 
         if (total <= 60) {
-          const arrow = 4.4 * px;
+          const arrow = 4.5 * px;
           const selR = Math.max(visual.radius * 1.5, 6.5 * px) + 5 * px;
           ctx.globalAlpha = 0.95;
           for (const e of selIns) {
             const other = graphCache.nodeMap.get(e.sourceId);
             if (!other) continue;
+            const ctrl =
+              graphCache.edgeControlMap.get(e.id) ??
+              computeEdgeControlPoint(
+                other.x,
+                other.y,
+                selEntity.x,
+                selEntity.y,
+                e.id,
+                e.linkType === "INFRA_DEPENDENCY",
+              );
             ctx.fillStyle = GRAPH_UPSTREAM_COLOR;
-            drawArrowHead(ctx, other.x, other.y, selEntity.x, selEntity.y, selR, arrow);
+            drawCurvedArrowHead(
+              ctx,
+              other.x,
+              other.y,
+              ctrl.cx,
+              ctrl.cy,
+              selEntity.x,
+              selEntity.y,
+              selR,
+              arrow,
+            );
           }
           for (const e of selOuts) {
             const other = graphCache.nodeMap.get(e.targetId);
             if (!other) continue;
+            const ctrl =
+              graphCache.edgeControlMap.get(e.id) ??
+              computeEdgeControlPoint(
+                selEntity.x,
+                selEntity.y,
+                other.x,
+                other.y,
+                e.id,
+                e.linkType === "INFRA_DEPENDENCY",
+              );
             ctx.fillStyle = GRAPH_DOWNSTREAM_COLOR;
             const nr = Math.max(getAssetVisual(resolveVisualKey(other)).radius * 1.2, 3.2 * px);
-            drawArrowHead(ctx, selEntity.x, selEntity.y, other.x, other.y, nr * 1.3 + px, arrow);
+            drawCurvedArrowHead(
+              ctx,
+              selEntity.x,
+              selEntity.y,
+              ctrl.cx,
+              ctrl.cy,
+              other.x,
+              other.y,
+              nr * 1.3 + px,
+              arrow,
+            );
           }
         }
         ctx.restore();
