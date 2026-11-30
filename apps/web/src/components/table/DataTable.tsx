@@ -20,6 +20,8 @@ import { ColumnSettings } from "./ColumnSettings";
 import { hasVisibleDataColumn } from "./column-settings-utils";
 import { DataTablePagination } from "./DataTablePagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./primitives";
+import { TABLE_ROW_HEIGHT } from "./table-density";
+import { useTableDensity } from "./useTableDensity";
 
 export type SortDirection = "asc" | "desc";
 
@@ -71,6 +73,7 @@ export function DataTable<T extends { id: number }>({
 }) {
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const { density, setDensity, canChange: canChangeDensity } = useTableDensity();
 
   useEffect(() => {
     if (!enableRowSelection) {
@@ -172,7 +175,7 @@ export function DataTable<T extends { id: number }>({
     count: rows.length,
     scrollTop,
     viewportHeight,
-    rowHeight: 44,
+    rowHeight: TABLE_ROW_HEIGHT[density],
     overscan: 6,
     enabled: shouldVirtualizeRows,
   });
@@ -184,7 +187,10 @@ export function DataTable<T extends { id: number }>({
     emptyText = "暂无匹配记录",
     enableColumnResize = false;
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border-[0.5px] border-[var(--hairline)] bg-card">
+    <div
+      data-density={density}
+      className="flex min-w-0 flex-col overflow-hidden rounded-lg border-[0.5px] border-[var(--hairline)] bg-card"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-[var(--hairline)] px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">{toolbar}</div>
         <div className="flex items-center gap-1.5">
@@ -205,6 +211,7 @@ export function DataTable<T extends { id: number }>({
                 ]),
             )}
             translations={{ columnSettings: "列设置", dragToReorder: "列顺序" }}
+            {...(canChangeDensity ? { density, onDensityChange: setDensity } : {})}
             onColumnsChange={(prefs, order) => {
               if (!hasVisibleDataColumn(prefs)) return;
               table.setColumnVisibility(
@@ -232,15 +239,23 @@ export function DataTable<T extends { id: number }>({
           </div>
         </div>
       )}
-      {/* 表格主体 - 自动填满剩余空间 */}
+      {/* 表格主体：≥80 行虚拟化时限定视口高度，滚动发生在本容器内，clientHeight 才能裁剪渲染窗口 */}
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
         data-slot="datatable-scroll"
-        className="min-h-0 flex-1 overflow-auto"
+        className={
+          shouldVirtualizeRows
+            ? "max-h-[min(65dvh,576px)] min-h-0 flex-1 overflow-auto"
+            : "min-h-0 flex-1 overflow-auto"
+        }
       >
-        <Table style={enableColumnResize ? { width: table.getCenterTotalSize() } : undefined}>
-          <TableHeader>
+        <Table
+          style={enableColumnResize ? { width: table.getCenterTotalSize() } : undefined}
+          // 内层 overflow-auto 会截获 sticky 表头；虚拟化时交给外层滚动容器统一处理。
+          containerClassName={shouldVirtualizeRows ? "overflow-visible" : undefined}
+        >
+          <TableHeader className={shouldVirtualizeRows ? "sticky top-0 z-10" : undefined}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
@@ -270,7 +285,7 @@ export function DataTable<T extends { id: number }>({
                       ) ? (
                       <button
                         type="button"
-                        className="-mx-1 inline-flex min-h-10 items-center gap-1 rounded-sm px-1 font-medium hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="-mx-1 inline-flex min-h-(--dt-head-h,40px) items-center gap-1 rounded-sm px-1 font-medium hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={
                           sorting
                             ? () =>
@@ -336,7 +351,7 @@ export function DataTable<T extends { id: number }>({
             ) : rows.length ? (
               <>
                 {shouldVirtualizeRows && virtualWindow.topSpacerHeight > 0 && (
-                  <TableRow aria-hidden="true" className="hover:bg-transparent">
+                  <TableRow aria-hidden="true" className="!border-0 hover:bg-transparent">
                     <TableCell
                       colSpan={bodyColSpan}
                       style={{
@@ -389,7 +404,7 @@ export function DataTable<T extends { id: number }>({
                 ))}
 
                 {shouldVirtualizeRows && virtualWindow.bottomSpacerHeight > 0 && (
-                  <TableRow aria-hidden="true" className="hover:bg-transparent">
+                  <TableRow aria-hidden="true" className="!border-0 hover:bg-transparent">
                     <TableCell
                       colSpan={bodyColSpan}
                       style={{

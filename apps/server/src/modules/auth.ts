@@ -21,7 +21,7 @@ import {
 import { and, desc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { audit } from "../core/audit";
+import { audit, buildAuditChanges } from "../core/audit";
 import { getCookieName, getCorsOrigin, SESSION_LIFETIME_SECONDS } from "../core/config";
 import {
   buildFeishuAuthorizeUrl,
@@ -843,6 +843,11 @@ export const authRoutes = new Hono<Env>()
       const detail: AuditDetail =
         set.name !== undefined ? { from: before.name, to: after!.name } : {};
       if (set.email !== undefined || set.company !== undefined) detail.fields = changed;
+      detail.changes = buildAuditChanges(before, after!, {
+        name: "value",
+        email: "name-only",
+        company: "name-only",
+      });
       await audit(tx, "profile.update", before, after!, detail, c.get("actor").actorSource);
       return after!;
     });

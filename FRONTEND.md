@@ -86,6 +86,17 @@
 - **保留态过渡（Stale-While-Revalidating）**：输入防抖期与异步重新请求期禁止清空已有列表 DOM，也不得替换为单行「等待输入...」提示导致塌陷闪白。保留上一批已展示列表（配合 TanStack Query `placeholderData` 或受控保留态），在列表容器标注 `aria-busy="true"` 与轻量降噪态（`opacity-60 pointer-events-none`），同时禁用勾选项和提交触发器，防止误选旧结果。加载反馈只用不占布局高度的轻量指示：搜索框前缀图标原地切换为等尺寸 `Loader2`，或在滚动容器顶边叠加 `2px` 绝对定位细进度条。
 - **等高占位与克制文案**：首次无历史数据加载时，在定高列表区内渲染 4–5 行等高骨架条；空态、引导提示与错误态在定高列表容器内居中展示，不压缩弹窗外框。不向用户暴露「等待输入完成后检索...」「正在清除检索词...」等防抖实现细节文案。
 - **浏览器验收**：采样弹窗初始打开、防抖窗口内、请求加载中、结果返回、切换筛选与无结果空态的 `getBoundingClientRect().top`，弹窗外框与搜索输入框的最大垂直位移必须为 `0px`，且过渡期无列表清空闪白。
+- **已落地实例**：`QuickNav`（`Cmd/Ctrl+K`）与 `ShortcutSheet`（`?`）均为 `placement="top"`、`scrollable={false}`、`h-[min(520px,72dvh)]`，分组标题 `text-xs`；验收脚本 `scripts/e2e/quick-nav.mjs` 与 `scripts/e2e/keyboard-shortcuts.mjs`。
+
+### 全局键盘快捷键
+
+- 全站只有一个 `window keydown` 监听（`features/navigation/useGlobalShortcuts.ts`），处理 `Cmd/Ctrl+K`、`?` 与 `G` 序列；页面与组件不得另挂全局快捷键监听，局部键盘交互（画布、列表、弹窗）在自身元素上处理。
+- 单键快捷键只触发无副作用的导航或打开面板，不触发写操作；不提供用户自定义键位。焦点在可编辑控件、输入法组合中、浮层打开或带 `Ctrl/Meta/Alt` 修饰时不触发；`Cmd/Ctrl+K` 例外，任何位置可用。
+- 新页面快捷键登记在 `app-config.ts` 的 `NavLeafItem.shortcut`（`G` 加一个字母），速查表与绑定都按 `canAccessNavLeaf` 过滤；`shortcuts.test.ts` 对 `NAV_REGISTRY` 做撞键守护。`Cmd/Ctrl+K` 的「操作」分组由根路由组装 `QuickNavAction[]` 注入，可选模块的动作写在对应裁剪块内。细节见 [navigation](./apps/web/src/features/navigation/README.md)。
+
+### 表格密度与变更对照
+
+- `DataTable` 行高为全局偏好（默认 44px / 紧凑 36px），在列设置「行高」段切换；新表格必须使用共享 `TableHead` / `TableCell` 以继承 `--dt-*` 变量，不要写死 `h-10` / `h-11`。审计类「变更前 / 变更后」展示复用 `components/audit/AuditDiffView`，字段中文标签登记到 `audit-field-labels.ts`，不得回显原始键名。细节见 [CRUD 槽位](./apps/web/src/components/crud/README.md)。
 
 ## 3. 前端总原则
 

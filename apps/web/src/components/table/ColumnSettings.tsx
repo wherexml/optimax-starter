@@ -19,7 +19,14 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { isLockedColumn, reorderColumns } from "./column-settings-utils";
+import { TABLE_DENSITIES, TABLE_DENSITY_LABELS, type TableDensity } from "./table-density";
+
+const DENSITY_OPTIONS = TABLE_DENSITIES.map((value) => ({
+  value,
+  label: TABLE_DENSITY_LABELS[value],
+}));
 
 type ColumnConfig = { visible: boolean; width: number };
 
@@ -69,6 +76,9 @@ interface ColumnSettingsProps {
     columnSettings?: string;
     dragToReorder?: string;
   };
+  /** Row density; the row height section renders only when both props are provided. */
+  density?: TableDensity;
+  onDensityChange?: (next: TableDensity) => void;
 }
 
 export function ColumnSettings({
@@ -77,6 +87,8 @@ export function ColumnSettings({
   columnLabels,
   onColumnsChange,
   translations = {},
+  density,
+  onDensityChange,
 }: ColumnSettingsProps) {
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -128,6 +140,18 @@ export function ColumnSettings({
       </PopoverTrigger>
       <PopoverContent className="w-80 max-h-[500px] overflow-auto">
         <div className="flex flex-col gap-4">
+          {density && onDensityChange && (
+            <div className="flex flex-col gap-2">
+              <h4 className="m-0 font-semibold text-sm">行高</h4>
+              <SegmentedControl
+                label="行高"
+                size="sm"
+                value={density}
+                onValueChange={onDensityChange}
+                options={DENSITY_OPTIONS}
+              />
+            </div>
+          )}
           <h4 className="font-semibold text-sm">
             {translations.dragToReorder || "Drag to Reorder"}
           </h4>

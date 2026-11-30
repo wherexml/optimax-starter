@@ -334,7 +334,7 @@ small: { fontSize: '12px', fontWeight: '400', lineHeight: '18px' }
 | Dialog/AlertDialog | 采用标准三段式（固定 Header + `0.5px` 分隔线、独立滚动 Body `px-6 py-5`、固定 Footer + 置顶未保存拦截条）；说明仅在有必要解释影响时显示，不复述标题。样板见 `/demo/forms?dialog=create` |
 | Sheet / DetailDrawer | `DetailDrawer`（`DetailSection` + `DetailField`）仅承载 `≤ 10` 字段的轻量列表行右侧滑出速览：顶部 `actions` 操作栏对齐外部列表能力，底栏左下角 `navigation` 提供「上一个 / 下一个」记录切换；若包含图表、拓扑大图或超过 `10` 个字段，禁止使用抽屉，必须改为独立详情页（见 [详情承载选型](#详情承载选型独立详情页-vs-右侧抽屉)） |
 | Tabs | 用于同一对象视图切换，不用于跨业务导航 |
-| Table | 支持加载、空、错误、分页或滚动；采用中高密度布局（表头 `40px`、数据行 `44px`、行内操作按钮 `28px`） |
+| Table | 支持加载、空、错误、分页或滚动；采用中高密度布局（表头 `40px`、数据行默认 `44px`，用户可在列设置切换为紧凑 `36px`，紧凑表头同为 `36px`；行内操作按钮保持 `28px`；触控设备固定默认档） |
 | Toast | 全局固定右下角堆叠轻反馈（桌面 24px 边距、手机 16px 双侧贴齐，Top Layer 置于弹窗之上，支持悬停展开与 F6/Esc 键盘操作），不挤占页面内容流，不承载复杂错误解释 |
 | Tooltip | 图标按钮、缩略状态、专业术语必须提供 |
 | Badge | 对齐 COSS UI 状态标签：`h-[22px] rounded-[5px] border-[0.5px] border-border`，语义状态（`brand` / `success` / `warning` / `danger`）用 `bg-card text-foreground` 配 `6px` 语义圆点；`neutral` / `outline` 用于计数或只读标识且不带圆点，不用彩色底圆胶囊 |

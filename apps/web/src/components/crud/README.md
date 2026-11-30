@@ -13,6 +13,20 @@
   6. 可选 `wrapTable`（可用于在表格上方挂载统计/筛选联动概览卡片）与弹窗/抽屉子节点 `children`。
 - [ConfirmDialog.tsx](./ConfirmDialog.tsx)：高风险操作（停用、强制下线、删除记录）二次确认弹窗，内置异步提交 loading、错误回显、关闭后焦点归还触发按钮（`onCloseAutoFocus`）及 `agentConfirm` 属性（自动挂载 `data-agent-confirm` 供客户端 UI Agent 人工确认门禁识别）。
 
+## 表格行高（全局密度）
+
+- 两档：`默认`（数据行 44px、表头 40px）与 `紧凑`（数据行 36px、表头 36px）。在任一 `DataTable` 的「列设置」顶部「行高」段切换，全站 `DataTable`（含 `ResourceTableSlot`、后台任务、表单 Demo 与 `gen:module` 生成模块）即时同步，跨标签页也同步。
+- 实现：[table-density.ts](../table/table-density.ts)（常量与安全读写，单测 `table-density.test.ts`）、[useTableDensity.ts](../table/useTableDensity.ts)（`useSyncExternalStore`，监听 `storage` 与 `starter:table-density` 事件）。偏好写入 `localStorage` 键 `storageKey("table-density.v1")`，非敏感、不按账户隔离、登出不清；读写异常静默回落默认。
+- `DataTable` 根节点带 `data-density`，`index.css` 的 `[data-density="compact"]` 覆盖 `--dt-row-h`、`--dt-head-h`、`--dt-cell-py`；`primitives.tsx` 的 `TableHead` / `TableCell` 读取这些变量。虚拟滚动（不少于 80 行）的 `rowHeight` 取 `TABLE_ROW_HEIGHT[density]`，与 CSS 变量保持一致。
+- 触控设备（`pointer: coarse`）强制默认档并隐藏「行高」段，保证 44px 触达。分页条、批量操作条、工具栏高度不随密度变化；行内操作按钮保持 28px。
+- `ColumnSettings` 的 `density` / `onDensityChange` 为可选属性，不传时不渲染「行高」段。
+
+## 结构化变更对照（AuditDiffView）
+
+- [components/audit/AuditDiffView.tsx](../audit/AuditDiffView.tsx)：`variant="table"` 用于审计抽屉（真实 `<table>`，表头「字段 / 变更前 / 变更后」），`variant="inline"` 用于表格单元格（超过 3 行折叠为「另有 N 项变更」）。只用文字层级表达前后，不用红绿底色、卡片或圆角。
+- [audit-diff-utils.ts](../audit/audit-diff-utils.ts) 的 `buildAuditDiffRows` 先读服务端 `detail.changes`，否则从旧结构推导（`beforePermissions/afterPermissions`、`from/to`、仅 `fields`），历史记录同样有对照。
+- 字段中文标签统一登记在 [audit-field-labels.ts](../audit/audit-field-labels.ts)（按操作前缀分组，`// @starter:audit-field-labels` 锚点由 `gen:module` 注入）；查不到时显示「未登记字段」，未知权限码显示「未登记权限」，界面不显示原始键名。
+
 ## 参考用法
 
 - 列表可视化概览 + 独立可视化详情页 + 管理员增删改弹窗：[AssetsPage.tsx](../../features/assets/AssetsPage.tsx) + [AssetDetailPage.tsx](../../features/assets/AssetDetailPage.tsx) + [AssetFormDialog.tsx](../../features/assets/AssetFormDialog.tsx)

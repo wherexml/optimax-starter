@@ -12,7 +12,7 @@ import {
 import { accountInvites, accounts, apiTokens, sessions } from "@optimax-starter/db/schema/console";
 import { hashPassword } from "../password";
 import { db } from "../services";
-import { audit } from "../core/audit";
+import { audit, buildAuditChanges } from "../core/audit";
 import { getBootstrapAdminUsername } from "../core/config";
 import {
   Refusal,
@@ -258,6 +258,12 @@ export const accountsRoutes = new Hono<Env>()
               ...(set.email !== undefined || set.company !== undefined
                 ? { fields: profileChanged }
                 : {}),
+              // Email and company stay name-only: the change is recorded, the values are not.
+              changes: buildAuditChanges(before, target, {
+                name: "value",
+                email: "name-only",
+                company: "name-only",
+              }),
             }, c.get("actor").actorSource);
           }
           if (set.role !== undefined) {

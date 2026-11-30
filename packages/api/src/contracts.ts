@@ -125,6 +125,21 @@ export interface PaginatedResult<T> {
 
 export type AssetPage = PaginatedResult<Asset>;
 
+export type AuditScalar = string | number | boolean | null;
+
+/** One structured field change inside `AuditDetail.changes`. */
+export interface AuditChange {
+  /** Stable field key, only used to look up the Chinese label; never rendered directly. */
+  field: string;
+  from?: AuditScalar;
+  to?: AuditScalar;
+  /** true means the change happened but its values were intentionally not recorded. */
+  masked?: true;
+}
+
+export const AUDIT_CHANGE_MAX_ITEMS = 20;
+export const AUDIT_CHANGE_MAX_TEXT = 200;
+
 // Fields allowed in audit detail. Never store passwords, hashes, cookies, prompts or tokens here.
 export type AuditDetail = {
   entityId?: number;
@@ -134,6 +149,8 @@ export type AuditDetail = {
   sessions?: number;
   /** Names of changed profile/entity fields only, never secret values. */
   fields?: string[];
+  /** Per-field before/after values; built by buildAuditChanges and re-sanitized on write. */
+  changes?: AuditChange[];
   domain?: string;
   owner?: string;
   stage?: string;
@@ -175,6 +192,8 @@ export type AuditDetail = {
   finishReason?: string;
   skillVersion?: string;
   skillSha256?: string;
+  skillSource?: string;
+  scopeSkill?: { name: string; version: string; sha256: string; source: string };
   elapsedMs?: number;
   /** AI model settings revision, whether a new key was supplied, or cleared (never the key). */
   revision?: string;

@@ -45,6 +45,10 @@ export const OPTIONAL_MARKED_FILES = [
   "apps/web/src/features/assistant/Composer.tsx",
   "apps/web/src/features/assistant/Conversation.tsx",
   "apps/web/src/features/assistant/assistant-links-utils.ts",
+  // Asset field labels live in an example-assets block next to the @starter:audit-field-labels marker.
+  "apps/web/src/components/audit/audit-field-labels.ts",
+  // Registry-dependent assertions (asset labels and permissions) sit in an example-assets block.
+  "apps/web/src/components/audit/audit-diff-utils.test.ts",
 ];
 
 const BLOCK_RE = new RegExp(

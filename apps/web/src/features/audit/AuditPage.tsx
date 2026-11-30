@@ -16,6 +16,9 @@ import { getRouteApi } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Copy } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { AuditDiffView } from "@/components/audit/AuditDiffView";
+import { buildAuditDiffRows, createAuditDiffContext } from "@/components/audit/audit-diff-utils";
+import { getAuditSummaryFieldLabel } from "@/components/audit/audit-field-labels";
 import { ResourceTableSlot } from "@/components/crud/ResourceTableSlot";
 import type { FilterField } from "@/components/filters/FilterBar";
 import { TableExportMenu } from "@/components/table/TableExportMenu";
@@ -44,14 +47,7 @@ const filterValues = (v: Record<string, unknown>): Filters => {
   };
 };
 const ACTION_LABELS: Record<string, string> = AUDIT_ACTION_LABELS;
-const FIELD_LABELS: Record<string, string> = {
-  name: "姓名",
-  email: "邮箱",
-  company: "公司",
-  domain: "业务域",
-  owner: "责任团队",
-  stage: "登记状态",
-};
+const DIFF_CONTEXT = createAuditDiffContext();
 const ROLE: Record<string, string> = ROLE_LABELS as Record<AccountRole, string>;
 const JOB_TYPES_ZH: Record<string, string> = JOB_TYPE_LABELS;
 const PERMISSION_LABELS = new Map(PERMISSION_CATALOG.map((p) => [p.code, p.label]));
@@ -151,6 +147,7 @@ function makeFormatter(timeZone: string) {
   }
 }
 
+// Summary text for the table column and CSV export; kept byte-for-byte compatible with earlier exports.
 function value(action: string, v: unknown) {
   if (action === "account.role") return ROLE[String(v)] ?? String(v);
   if (action === "account.status") return v ? "已启用" : "已停用";
@@ -231,7 +228,7 @@ function describe(row: AuditEntry) {
   if (typeof d.matched === "number") parts.push(`共 ${d.matched} 项`);
   if (typeof d.sessions === "number") parts.push(`撤销会话 ${d.sessions} 个`);
   if (Array.isArray(d.fields)) {
-    parts.push(`字段：${d.fields.map((f) => FIELD_LABELS[String(f)] ?? String(f)).join("、")}`);
+    parts.push(`字段：${d.fields.map((f) => getAuditSummaryFieldLabel(String(f))).join("、")}`);
   }
   return parts.join("；") || "—";
 }
@@ -239,7 +236,7 @@ function describe(row: AuditEntry) {
 function Who({ name, username }: { name: string | null; username: string | null }) {
   if (!name) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className="flex flex-col">
+    <span className="dt-stack flex flex-col" title={username ? `${name} ${username}` : name}>
       <span className="font-medium">{name}</span>
       {username && <span className="font-mono text-xs text-muted-foreground">{username}</span>}
     </span>
@@ -349,7 +346,14 @@ export function AuditPage() {
         id: "detail",
         header: "详情",
         enableSorting: false,
-        cell: (c) => describe(c.row.original),
+        cell: (c) => {
+          const text = describe(c.row.original);
+          return (
+            <span className="dt-truncate" title={text}>
+              {text}
+            </span>
+          );
+        },
       },
       {
         id: "action",
@@ -421,6 +425,13 @@ export function AuditPage() {
     ? currentItems.findIndex((item) => item.id === detailEntry.id)
     : -1;
   const formattedDetailJson = detailEntry ? JSON.stringify(detailEntry.detail ?? {}, null, 2) : "";
+  const diffRows = useMemo(
+    () =>
+      detailEntry
+        ? buildAuditDiffRows(detailEntry.action, detailEntry.detail ?? {}, DIFF_CONTEXT)
+        : [],
+    [detailEntry],
+  );
   return (
     <ResourceTableSlot
       title="操作日志"
@@ -555,9 +566,15 @@ export function AuditPage() {
                 "—"
               )}
             </DetailField>
-            <DetailField label="详情摘要" fullWidth>
-              {describe(detailEntry)}
-            </DetailField>
+            {diffRows.length > 0 ? (
+              <DetailField label="变更对照" fullWidth>
+                <AuditDiffView rows={diffRows} />
+              </DetailField>
+            ) : (
+              <DetailField label="详情摘要" fullWidth>
+                {describe(detailEntry)}
+              </DetailField>
+            )}
           </DetailSection>
 
           <DetailSection title="脱敏详情（JSON）">

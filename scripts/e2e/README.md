@@ -2,7 +2,19 @@
 
 ## 快速导航
 
-在已登录的本地 Starter Ego TaskSpace 中调用 `quick-nav.mjs` 的 `verifyQuickNav(task, { evidenceDir })`。覆盖展开/折叠侧栏、快捷键打开、方向键循环、中文和英文别名过滤、Enter/点击跳转、空结果、Esc 焦点恢复、375px 手机与低高度视口的滚动可见性。只读业务数据，输出 `results.json` 及带 URL 的三张产品截图。详见 [navigation](../../apps/web/src/features/navigation/README.md)。
+在已登录的本地 Starter Ego TaskSpace 中调用 `quick-nav.mjs` 的 `verifyQuickNav(task, { evidenceDir })`。覆盖展开/折叠侧栏、快捷键打开、顶部锚定 `min(10dvh,88px)`、连续输入与空结果之间 0px 位移、12px 分组标题、方向键循环、中文和英文别名过滤、Enter/点击跳转、空结果、Esc 焦点恢复、375px 手机与低高度视口的滚动可见性。只读业务数据，输出 `results.json` 及带 URL 的三张产品截图。详见 [navigation](../../apps/web/src/features/navigation/README.md)。
+
+## 键盘快捷键
+
+调用 `keyboard-shortcuts.mjs` 的 `verifyKeyboardShortcuts(task, { evidenceDir, memberPage })`。覆盖 `Cmd/Ctrl+K` 操作分组（主题切换与焦点归还、复制当前页链接与通知）、`?` 速查弹窗顶部锚定定高与三组结构、`G A` / `G L` / `G O` 跳转与 1.5 秒超时、输入框内与输入法组合期间不触发、弹窗打开时不触发、折叠侧栏与 375px 手机布局。`memberPage` 为已用成员账号登录的标签页，可选，用于验证无权限序列不出现、不绑定。只改主题偏好并在结束时恢复。
+
+## 表格行高
+
+调用 `table-density.mjs` 的 `verifyTableDensity(task, { evidenceDir })`。覆盖列设置「行高」段位置、紧凑 36px 行高与表头、刷新保持、`/audit`、`/accounts`、`/system?tab=jobs` 同步、每页 100 条虚拟滚动到底无空白、方向键切换与焦点环、切回默认 44px，以及触控模拟下隐藏「行高」并固定 44px（无法模拟 `pointer: coarse` 时记 BLOCKED）。只读业务数据，结束时恢复原有密度偏好。
+
+## 结构化变更对照
+
+调用 `audit-diff.mjs` 的 `verifyAuditDiff(task, { evidenceDir })`，需超级管理员会话。覆盖资产同时修改业务域与登记状态后 `/audit` 抽屉「变更对照」两行与前后值、资产详情页审计 Tab 紧凑形态、账户邮箱「已变更，未记录取值」且页面与 JSON 均无邮箱字符串、旧结构角色「成员 → 管理员」、权限矩阵新增或移除中文权限项、历史记录正常渲染、抽屉仍为 2 个区块、除 JSON 外无键名外露，以及接口 `changes` 形态。会编辑并恢复一条资产与成员权限，创建并停用一个 `qa_diff_*` 账户，结束后按 `qa_*` 惯例清理。
 
 ## 独立模型客户端
 

@@ -1012,9 +1012,10 @@ aside nav a:active {
   color: var(--muted-foreground);
 }
 
-/* Quick navigation */
+/* Quick navigation: top-anchored fixed-height frame (h-[min(520px,72dvh)]); the sr-only title and
+   close button are absolutely positioned, so the Command root is the only grid track and fills it. */
 .quick-nav {
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
 }
 .quick-nav-input {
@@ -1089,11 +1090,88 @@ aside nav a:active {
   font-size: 12px;
   color: var(--muted-foreground);
 }
+.quick-nav-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.quick-nav-meta small {
+  margin-left: 0;
+  margin-right: 4px;
+}
 .quick-nav-empty {
   margin: 0;
   padding: 16px 8px;
   text-align: center;
   color: var(--muted-foreground);
+}
+.quick-nav-empty:empty,
+.quick-nav-empty[hidden] {
+  display: none;
+}
+/* Empty and loading states stay centered inside the fixed-height list; the frame never resizes. */
+.quick-nav-list:has(> .quick-nav-empty:not(:empty):not([hidden])) {
+  align-content: center;
+}
+
+/* Key caps shared by QuickNav and ShortcutSheet. No transitions. */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 0.5px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  background: var(--surface-subtle);
+}
+
+/* DataTable density: consumed by TableHead / TableCell and the sort header button.
+   Compact rows must render exactly --dt-row-h (36px) because virtual scrolling (>= 80 rows) sizes
+   its spacers with TABLE_ROW_HEIGHT.compact: cells stay single-line, buttons 26px + 2 * 3px. */
+[data-density="compact"] {
+  --dt-row-h: 36px;
+  --dt-head-h: 36px;
+  --dt-cell-py: 3px;
+}
+[data-density="compact"] [data-slot="datatable-scroll"] tbody td {
+  white-space: nowrap;
+}
+[data-density="compact"] [data-slot="datatable-scroll"] tbody td [data-slot="button"] {
+  height: 26px;
+  min-height: 0;
+  padding-block: 0;
+}
+[data-density="compact"] .row-actions {
+  flex-wrap: nowrap;
+}
+/* Two-line cells (audit actor / target) collapse to one truncated line in compact mode. */
+[data-density="compact"] .dt-stack {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 16rem;
+  overflow: hidden;
+}
+[data-density="compact"] .dt-stack > *,
+[data-density="compact"] .dt-truncate {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-density="compact"] .dt-truncate {
+  max-width: 28rem;
 }
 
 /* EASM dashboard */

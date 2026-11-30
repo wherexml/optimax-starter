@@ -48,8 +48,29 @@ export async function verifyQuickNav(task, { evidenceDir, pageLabel = 'p1', base
     await page.waitForFunction(() => document.activeElement?.matches('button[aria-label="搜索页面"]'));
     check('Escape returns focus to sidebar search', await page.evaluate(() => document.activeElement?.matches('button[aria-label="搜索页面"]')));
     await open();
+    const anchor = await page.evaluate(() => ({
+      dialog: document.querySelector('.quick-nav').getBoundingClientRect().top,
+      input: document.querySelector('.quick-nav-input input').getBoundingClientRect().top,
+      height: document.querySelector('.quick-nav').getBoundingClientRect().height,
+      expectedTop: Math.min(innerHeight * 0.1, 88),
+    }));
+    check('Dialog top edge anchored at min(10dvh, 88px)', Math.abs(anchor.dialog - anchor.expectedTop) <= 1);
+    let maxShift = 0;
+    for (const q of ['资', '资产', '资产台账', '没有这个页面', '', 'settings', '深色', '']) {
+      await page.fill('.quick-nav input', q);
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      const now = await page.evaluate(() => ({
+        dialog: document.querySelector('.quick-nav').getBoundingClientRect().top,
+        input: document.querySelector('.quick-nav-input input').getBoundingClientRect().top,
+        height: document.querySelector('.quick-nav').getBoundingClientRect().height,
+      }));
+      maxShift = Math.max(maxShift, Math.abs(now.dialog - anchor.dialog), Math.abs(now.input - anchor.input), Math.abs(now.height - anchor.height));
+    }
+    result.displacement = { maxShift };
+    check('Typing, deleting and empty results keep dialog and input at 0px displacement', maxShift === 0);
+    check('Group labels use 12px text', await page.evaluate(() => [...document.querySelectorAll('.quick-nav-list [role="group"] > :first-child')].every(e => getComputedStyle(e).fontSize === '12px')));
     await page.keyboard.press('ArrowUp');
-    check('ArrowUp wraps to last result', await page.evaluate(() => document.querySelector('.quick-nav-item:last-child').getAttribute('aria-selected') === 'true'));
+    check('ArrowUp wraps to last result', await page.evaluate(() => [...document.querySelectorAll('.quick-nav-item')].at(-1).getAttribute('aria-selected') === 'true'));
     await page.keyboard.press('ArrowDown');
     check('ArrowDown wraps to first result', await page.evaluate(() => document.querySelector('.quick-nav-item').getAttribute('aria-selected') === 'true'));
     await page.fill('.quick-nav input', 'settings');
@@ -60,6 +81,7 @@ export async function verifyQuickNav(task, { evidenceDir, pageLabel = 'p1', base
     check('Enter navigates to filtered page', true);
     await open();
     await page.fill('.quick-nav input', '没有这个页面');
+    await page.waitForFunction(() => document.querySelector('.quick-nav-list')?.textContent?.includes('未找到匹配页面'));
     check('Empty result state', await page.evaluate(() => !document.querySelector('.quick-nav-item') && document.querySelector('.quick-nav-list').textContent.includes('未找到匹配页面')));
     await page.keyboard.press('Enter');
     check('Enter on empty results does not navigate', await page.url() === `${baseUrl}/settings`);
@@ -69,12 +91,16 @@ export async function verifyQuickNav(task, { evidenceDir, pageLabel = 'p1', base
     await closed();
     check('Chinese filter and pointer navigation', true);
     await page.click('[aria-label="折叠菜单"]');
+    await page.waitForSelector('.workspace.compact');
+    await new Promise((r) => setTimeout(r, 250));
     await page.click('button[aria-label="搜索页面"]');
     await page.waitForSelector('.quick-nav');
     check('Collapsed sidebar opens search', await page.evaluate(() => !!document.querySelector('.workspace.compact') && document.activeElement?.matches('.quick-nav input')));
     await page.keyboard.press('Escape');
     await closed();
     await page.click('[aria-label="展开菜单"]');
+    await page.waitForSelector('.workspace:not(.compact)');
+    await new Promise((r) => setTimeout(r, 250));
     await page.cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
     await page.click('[aria-label="打开菜单"]');
     await page.click('button[aria-label="搜索页面"]');

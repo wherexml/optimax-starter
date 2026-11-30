@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { AttachmentPanel } from "@/components/attachments/AttachmentPanel";
+import { AuditDiffView } from "@/components/audit/AuditDiffView";
+import { buildAuditDiffRows, createAuditDiffContext } from "@/components/audit/audit-diff-utils";
+import {
+  getAuditFieldLabel,
+  UNREGISTERED_FIELD_LABEL,
+} from "@/components/audit/audit-field-labels";
 import { ConfirmDialog } from "@/components/crud/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { BarList, type BarListItem } from "@/components/ui/bar-list";
@@ -49,12 +55,7 @@ type BenchmarkView = "domain-owners" | "all-domains";
 
 const route = getRouteApi("/assets_/$assetId");
 
-const ASSET_FIELD_LABELS: Record<string, string> = {
-  name: "资产名称",
-  domain: "业务域",
-  owner: "责任团队",
-  stage: "登记状态",
-};
+const DIFF_CONTEXT = createAuditDiffContext();
 
 const CHART_TONES: readonly NonNullable<DonutSegment["tone"]>[] = [
   "brand",
@@ -107,7 +108,7 @@ function summarizeAssetAudit(entry: AssetAuditEntry): string {
     const fields = Array.isArray(d.fields)
       ? d.fields
           .filter((f): f is string => typeof f === "string")
-          .map((f) => ASSET_FIELD_LABELS[f] ?? f)
+          .map((f) => getAuditFieldLabel(entry.action, f) ?? UNREGISTERED_FIELD_LABEL)
       : [];
     const range =
       d.from !== undefined && d.to !== undefined ? `（${String(d.from)} → ${String(d.to)}）` : "";
@@ -719,6 +720,10 @@ export function AssetDetailPage() {
                 <tbody>
                   {data.auditTrail.map((entry) => {
                     const src: ActorSource = entry.actorSource ?? "human";
+                    const diffRows =
+                      entry.action === "asset.update"
+                        ? buildAuditDiffRows(entry.action, entry.detail ?? {}, DIFF_CONTEXT)
+                        : [];
                     return (
                       <tr
                         key={entry.id}
@@ -739,7 +744,11 @@ export function AssetDetailPage() {
                           {entry.actorName || entry.actorUsername}
                         </td>
                         <td className="px-4 py-2.5 text-muted-foreground">
-                          {summarizeAssetAudit(entry)}
+                          {diffRows.length > 0 ? (
+                            <AuditDiffView rows={diffRows} variant="inline" />
+                          ) : (
+                            summarizeAssetAudit(entry)
+                          )}
                         </td>
                       </tr>
                     );

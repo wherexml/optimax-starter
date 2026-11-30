@@ -8,12 +8,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createRootRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ChevronUp,
+  Keyboard,
+  Link2,
   LogOut,
   Menu,
+  Monitor,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
+  Sun,
   Users,
   X,
 } from "lucide-react";
@@ -21,6 +26,7 @@ import {
   Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -32,21 +38,30 @@ import { Toaster, toast } from "@/components/ui/toast";
 import {
   APP_CONFIG,
   getFirstAccessiblePath,
+  getNavShortcuts,
   getSidebarNodes,
   isPathAccessible,
   type NavLeafItem,
   storageKey,
 } from "@/config/app-config";
 import { getRoleLabel, hasPermission, useAccount } from "@/features/auth/session";
-import { QuickNav } from "@/features/navigation/QuickNav";
+import { QuickNav, type QuickNavAction } from "@/features/navigation/QuickNav";
+import { ShortcutSheet } from "@/features/navigation/ShortcutSheet";
+import { buildShortcutSheet } from "@/features/navigation/shortcuts";
 import { computeSidebarExpandedWidth } from "@/features/navigation/sidebar-layout";
+import { useGlobalShortcuts } from "@/features/navigation/useGlobalShortcuts";
 import { useSidebarGlide } from "@/features/navigation/useSidebarGlide";
 import { WorkspaceRefresh } from "@/features/refresh/WorkspaceRefresh";
+import { useTheme } from "@/features/theme/ThemeProvider";
 import { request } from "../console-client";
 
 // @starter:agent-start
 import "@/features/assistant/ui-agent-bridge";
-import { AssistantDock, SidebarAssistantTrigger } from "@/features/assistant/AssistantDrawer";
+import {
+  AssistantDock,
+  SidebarAssistantTrigger,
+  useAssistantQuickAction,
+} from "@/features/assistant/AssistantDrawer";
 // @starter:agent-end
 
 import "../index.css";
@@ -250,6 +265,7 @@ function Shell() {
   const compact = autoCompact ? (overrideValid ? manualOverride.value : true) : userCompact;
   const [drawer, setDrawer] = useState(false);
   const [quick, setQuick] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -301,17 +317,34 @@ function Shell() {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawer, mobile, ready]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.isComposing || e.keyCode === 229) return;
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setQuick(true);
+  const navShortcuts = useMemo(() => getNavShortcuts(me.data), [me.data]);
+  const shortcutBindings = useMemo(
+    () => Object.fromEntries(navShortcuts.map((s) => [s.sequence, s.to])),
+    [navShortcuts],
+  );
+  // Single global keydown listener: Cmd/Ctrl+K, `?` and G sequences.
+  useGlobalShortcuts({
+    bindings: shortcutBindings,
+    onQuickNav: () => {
+      setSheet(false);
+      setQuick(true);
+    },
+    onShortcutSheet: () => setSheet(true),
+    onNavigate: (to) => {
+      if (to === path) return;
+      const entry = navShortcuts.find((s) => s.to === to);
+      if (!entry) return;
+      if (entry.defaultSearch) {
+        void navigate({ to: entry.to, search: entry.defaultSearch as never });
+      } else {
+        void navigate({ to: entry.to });
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    },
+  });
+  const theme = useTheme();
+  // @starter:agent-start
+  const assistantAction = useAssistantQuickAction();
+  // @starter:agent-end
 
   const rail = compact && !mobile;
   useSidebarGlide(nav, navPill, path, rail, ready);
@@ -393,6 +426,88 @@ function Shell() {
     skipMenuReturn.current = true;
     setMenu(false);
   };
+  // Desktop collapse toggle, shared by the brand button and the Cmd/Ctrl+K action.
+  // While auto-collapsed (assistant open or narrow desktop) it only sets a temporary override.
+  const toggleSidebar = () => {
+    if (autoCompact) {
+      setManualOverride({ value: !compact, assistantOpen, narrowDesktop });
+      return;
+    }
+    writeCompact(!compact);
+    setUserCompact(!compact);
+    setManualOverride(null);
+  };
+  const copyPageLink = () => {
+    if (!navigator.clipboard?.writeText) {
+      toast.error("当前环境不支持自动复制");
+      return;
+    }
+    void navigator.clipboard
+      .writeText(location.href)
+      .then(() => toast.success("已复制当前页链接"))
+      .catch(() => toast.error("当前环境不支持自动复制"));
+  };
+  const quickActions: QuickNavAction[] = [];
+  if (theme.preference !== "light") {
+    quickActions.push({
+      id: "action:theme-light",
+      label: "切换为浅色",
+      keywords: ["theme", "light", "主题", "浅色", "亮色"],
+      icon: Sun,
+      run: () => theme.setPreference("light"),
+    });
+  }
+  if (theme.preference !== "dark") {
+    quickActions.push({
+      id: "action:theme-dark",
+      label: "切换为深色",
+      keywords: ["theme", "dark", "主题", "深色", "暗色"],
+      icon: Moon,
+      run: () => theme.setPreference("dark"),
+    });
+  }
+  if (theme.preference !== "system") {
+    quickActions.push({
+      id: "action:theme-system",
+      label: "主题跟随系统",
+      keywords: ["theme", "system", "auto", "主题", "跟随系统", "自动"],
+      icon: Monitor,
+      run: () => theme.setPreference("system"),
+    });
+  }
+  if (!mobile) {
+    quickActions.push({
+      id: "action:sidebar",
+      label: compact ? "展开菜单" : "折叠菜单",
+      keywords: ["sidebar", "menu", "collapse", "expand", "侧栏", "菜单", "折叠", "展开"],
+      icon: compact ? PanelLeftOpen : PanelLeftClose,
+      run: toggleSidebar,
+    });
+  }
+  quickActions.push(
+    {
+      id: "action:copy-link",
+      label: "复制当前页链接",
+      keywords: ["copy", "link", "url", "share", "复制", "链接", "分享"],
+      icon: Link2,
+      run: copyPageLink,
+    },
+    {
+      id: "action:shortcuts",
+      label: "快捷键速查",
+      keywords: ["shortcuts", "keyboard", "hotkeys", "快捷键", "键盘"],
+      icon: Keyboard,
+      run: () => setSheet(true),
+    },
+  );
+  // @starter:agent-start
+  if (assistantAction) quickActions.push(assistantAction);
+  // @starter:agent-end
+  const shortcutRows = buildShortcutSheet({
+    mac: MAC,
+    nav: navShortcuts,
+    canApplySettings: hasPermission(me.data, "system:settings:manage"),
+  });
   async function logout() {
     setLoggingOut(true);
     try {
@@ -433,13 +548,7 @@ function Shell() {
                       setDrawer(false);
                       return;
                     }
-                    if (autoCompact) {
-                      setManualOverride({ value: !compact, assistantOpen, narrowDesktop });
-                      return;
-                    }
-                    writeCompact(!compact);
-                    setUserCompact(!compact);
-                    setManualOverride(null);
+                    toggleSidebar();
                   }}
                 >
                   <ToggleIcon size={16} />
@@ -654,7 +763,8 @@ function Shell() {
           </WorkspaceRefresh>
         </section>
       </main>
-      <QuickNav open={quick} onOpenChange={setQuick} account={me.data} />
+      <QuickNav open={quick} onOpenChange={setQuick} account={me.data} actions={quickActions} />
+      <ShortcutSheet open={sheet} onOpenChange={setSheet} rows={shortcutRows} />
       <FormDialog
         open={logoutOpen}
         onOpenChange={(open) => {

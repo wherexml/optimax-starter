@@ -8,6 +8,15 @@
 - 弹窗限制视口内高度，列表单独滚动；方向键选择自动滚入可视区。关闭按钮与搜索输入各有独立空间。
 - Cmd/Ctrl+K 打开，↑/↓ 循环选择，Enter 跳转，Esc 关闭并归还焦点；保留输入法组合输入保护。
 
+## 键盘效率体系
+
+- **顶部锚定与定高**：`QuickNav` 与 `ShortcutSheet` 统一使用 `DialogContent placement="top" scrollable={false}` 与 `h-[min(520px,72dvh)]`，连续输入、删除、空结果之间外框与输入框位移为 0px；空态与加载态在定高列表内居中，分组标题 `text-xs`。
+- **唯一全局监听**：[useGlobalShortcuts.ts](./useGlobalShortcuts.ts) 是唯一的 `window keydown` 监听，处理 `Cmd/Ctrl+K`、`?` 与 `G` 序列；纯函数在 [shortcuts.ts](./shortcuts.ts)（`isEditableTarget`、`shouldIgnoreKeyEvent`、`createSequenceMatcher`、`findShortcutConflicts`、`buildShortcutSheet`），单测见 `shortcuts.test.ts`。
+- **忽略条件**：输入法组合中、`defaultPrevented`、焦点在输入框、文本域、下拉、`contenteditable` 或 `role=textbox|combobox|searchbox` 内、带 `Ctrl/Meta/Alt` 修饰，或任一 `dialog / alertdialog / menu / listbox` 浮层打开时，`?` 与 `G` 序列不触发；`Cmd/Ctrl+K` 任何位置可用。监听只读不拦截，只有 `Cmd/Ctrl+K` 与命中序列的第二键调用 `preventDefault`。
+- **G 序列**：按 `G` 后 1200ms 内按第二键跳转；超时、`Esc` 或未登记键静默复位。登记在 `app-config.ts` 的 `NavLeafItem.shortcut`：概览 `G O`、资产台账 `G A`（示例块内，随 `--no-example` 移除）、账户管理 `G U`、系统权限 `G P`、系统配置 `G S`、操作日志 `G L`、个人设置 `G E`。`getNavShortcuts(subject)` 复用 `canAccessNavLeaf`，无权限入口既不绑定也不出现在速查表。`gen:module` 不自动分配快捷键，派生项目手工登记后由 `findShortcutConflicts` 守护用例在测试期暴露撞键。
+- **操作分组**：分组顺序为控制台页面、业务实体（有结果时）、操作；查询为空时也显示「操作」。动作由根路由组装为 `QuickNavAction[]` 传入（切换浅色 / 深色 / 跟随系统、折叠或展开菜单、复制当前页链接、快捷键速查，以及 `@starter:agent-start/end` 块内的「打开智能助理」），`QuickNav` 不直接依赖主题、侧栏或助理模块。动作在面板关闭、焦点归还后执行；「快捷键速查」把焦点交给速查弹窗，关闭后归还到最初的触发元素。页面条目右侧显示 `G` 序列键帽，「当前」标记保留。
+- **速查弹窗**：按 `?` 打开，标题「快捷键」，分导航、操作、通用三组；通用固定为打开搜索、快捷键速查、关闭弹窗，以及仅 `system:settings:manage` 可见的应用系统配置。键帽样式 `.kbd` 在 `index.css`，多键之间 4px 间距，不用加号或中点连接，无过渡动画。
+
 ## 侧栏宽度自适应、即时提示与激活滑块
 
 - [sidebar-layout.ts](./sidebar-layout.ts) 基于品牌名称、当前可见菜单项与用户身份宽度，在 `208px` 至 `264px` 区间自动计算并同步 `--sidebar-expanded-width`，短菜单保持 `208px` 基准，超长文案由省略截断与右侧即时 `Tooltip`（`@optimax-starter/ui/components/tooltip`）兜底；`64px` 折叠态为全部图标项提供 `aria-label` 与右侧 `Tooltip`。
@@ -25,4 +34,16 @@ console.log(await verifyQuickNav(task, {
 }));
 ```
 
-默认页面 `http://127.0.0.1:38140/assets`；其他部署传入 `baseUrl`。脚本保存桌面、375px 手机、375×400 低高度视口截图及 `results.json`。检查单列、最小点击高度、输入框避让、无横向溢出、快捷键、过滤/空态、跳转、焦点恢复和选中项滚动。测试只读取资产，不创建或修改业务数据。
+默认页面 `http://127.0.0.1:38140/assets`；其他部署传入 `baseUrl`。脚本保存桌面、375px 手机、375×400 低高度视口截图及 `results.json`。检查单列、最小点击高度、输入框避让、无横向溢出、快捷键、顶边距 `min(10dvh,88px)`、连续输入与空结果之间 0px 位移、12px 分组标题、过滤/空态、跳转、焦点恢复和选中项滚动。测试只读取资产，不创建或修改业务数据。
+
+键盘效率体系另用 `scripts/e2e/keyboard-shortcuts.mjs`：
+
+```js
+const { verifyKeyboardShortcuts } = await import('/Users/steve/Projects/00-optimax/optimax-starter/scripts/e2e/keyboard-shortcuts.mjs');
+console.log(await verifyKeyboardShortcuts(task, {
+  evidenceDir: '/Users/steve/Projects/00-optimax/optimax-starter/evidence/r1-keyboard',
+  memberPage: 'p2', // 可选：已用成员账号登录的标签页，验证无权限序列不出现、不绑定
+}));
+```
+
+覆盖操作分组、主题动作与焦点归还、复制链接与通知、`?` 速查弹窗顶部锚定与分组、`G A` / `G L` / `G O` 跳转与 1.5 秒超时、输入框内与输入法组合期间不触发、弹窗打开时不触发、折叠侧栏与 375px 手机布局。主题偏好在结束时恢复。

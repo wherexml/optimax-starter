@@ -90,6 +90,8 @@ const CENTRAL_FILES = new Set([
   "apps/web/src/features/assistant/ToolSteps.tsx",
   "apps/web/src/features/assistant/Conversation.tsx",
   "apps/web/src/features/assistant/assistant-links-utils.ts",
+  // gen:module registers audit field labels here, so upstream changes are merged, not overwritten.
+  "apps/web/src/components/audit/audit-field-labels.ts",
 ]);
 
 const FOUNDATION_PREFIXES = [

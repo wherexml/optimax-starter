@@ -29,6 +29,45 @@ export const DEFAULT_FIELDS = [
   },
 ];
 
+// Mirrors apps/server/src/core/audit.ts isAuditMaskedField: personal contact / affiliation fields
+// and credential-like names are recorded as name-only so generated audits never keep raw values.
+const AUDIT_NAME_ONLY_EXACT = new Set([
+  "email",
+  "company",
+  "code",
+  "otp",
+  "pwd",
+  "prompt",
+  "instruction",
+  "sms",
+  "smscode",
+  "verifycode",
+]);
+const AUDIT_NAME_ONLY_PARTS = [
+  "email",
+  "authorization",
+  "cookie",
+  "credential",
+  "password",
+  "passwd",
+  "secret",
+  "token",
+  "apikey",
+  "hash",
+];
+
+/** Audit change policy emitted into generated server modules: "value" or "name-only". */
+export function auditFieldPolicy(name) {
+  const normalized = String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (
+    AUDIT_NAME_ONLY_EXACT.has(normalized) ||
+    AUDIT_NAME_ONLY_PARTS.some((part) => normalized.includes(part))
+  ) {
+    return "name-only";
+  }
+  return "value";
+}
+
 export function toSnakeCase(name) {
   return name.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
 }

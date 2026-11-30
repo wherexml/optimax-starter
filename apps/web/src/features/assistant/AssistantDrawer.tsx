@@ -1,7 +1,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@optimax-starter/ui/components/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import {
   type KeyboardEvent,
   lazy,
@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { storageKey } from "@/config/app-config";
 import { hasPermission, useAccount } from "@/features/auth/session";
+import type { QuickNavAction } from "@/features/navigation/QuickNav";
 import { AssistantBrandMark } from "./AssistantBrandMark";
 import { AGENT_STATUS_KEY, type AgentScope, fetchAgentStatus } from "./api";
 import { DrawerResizeHandle, PANEL_ID } from "./DrawerResizeHandle";
@@ -136,6 +137,26 @@ export function useAssistantAvailability() {
   const visible = canUse && !!data && (data.enabled || canFix);
   const hint = !data || data.enabled ? "" : data.circuitOpen ? "已熔断" : "待配置";
   return { visible, status: data, hint };
+}
+
+/** Cmd/Ctrl+K "打开智能助理" action; null when the account cannot use the assistant. */
+export function useAssistantQuickAction(): QuickNavAction | null {
+  const { visible } = useAssistantAvailability();
+  if (!visible) return null;
+  return {
+    id: "action:assistant",
+    label: "打开智能助理",
+    keywords: ["assistant", "agent", "ai", "chat", "助理", "智能助理", "对话"],
+    icon: Sparkles,
+    run: () => {
+      const active = document.activeElement;
+      const opener =
+        active instanceof HTMLElement && active !== document.body
+          ? active
+          : document.querySelector<HTMLElement>(".nav-assistant, .menu-opener");
+      show(opener ?? document.body);
+    },
+  };
 }
 
 export function AskAssistant({ scope, label = "问助理" }: { scope?: AgentScope; label?: string }) {
@@ -336,10 +357,16 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
                 tabIndex: -1,
                 onKeyDown,
               };
+              // Closed panels stay mounted (hidden) to keep the conversation; only an open narrow
+              // panel exposes dialog semantics, so overlay detection never sees a hidden dialog.
               return narrow ? (
-                <section {...common} role="dialog" aria-modal="true">
-                  {panelBody}
-                </section>
+                dock.open ? (
+                  <section {...common} role="dialog" aria-modal={true}>
+                    {panelBody}
+                  </section>
+                ) : (
+                  <section {...common}>{panelBody}</section>
+                )
               ) : (
                 <aside {...common}>{panelBody}</aside>
               );

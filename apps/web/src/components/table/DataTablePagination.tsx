@@ -1,4 +1,4 @@
-import { Table as TanStackTable } from "@tanstack/react-table";
+import type { Table as TanStackTable } from "@tanstack/react-table";
 import {
   Select,
   SelectContent,

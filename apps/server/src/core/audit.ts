@@ -3,10 +3,14 @@ import { audits } from "@optimax-starter/db/schema/console";
 import {
   ACTOR_SOURCES,
   AUDIT_ACTIONS,
+  AUDIT_CHANGE_MAX_ITEMS,
+  AUDIT_CHANGE_MAX_TEXT,
   DEFAULT_SYSTEM_TIMEZONE,
   type ActorSource,
   type AuditAction,
+  type AuditChange,
   type AuditDetail,
+  type AuditScalar,
 } from "@optimax-starter/api";
 import type { db } from "../services";
 import type { Party, Tx } from "./guards";
@@ -44,6 +48,103 @@ function isSensitiveKey(key: string): boolean {
   );
 }
 
+// Personal contact / affiliation fields: change items keep only the field name, never from/to.
+const NAME_ONLY_EXACT = new Set(["email", "company"]);
+const NAME_ONLY_PARTS = ["email"];
+
+/**
+ * Single masking rule for structured change items, shared by buildAuditChanges and
+ * sanitizeAuditDetail: credential-like keys plus email/company are always `{ field, masked: true }`.
+ */
+export function isAuditMaskedField(key: string): boolean {
+  if (isSensitiveKey(key)) return true;
+  const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return (
+    NAME_ONLY_EXACT.has(normalized) || NAME_ONLY_PARTS.some((part) => normalized.includes(part))
+  );
+}
+
+export type AuditFieldPolicy = "value" | "name-only";
+
+function truncateText(value: string): string {
+  if (value.length <= AUDIT_CHANGE_MAX_TEXT) return value;
+  return `${value.slice(0, AUDIT_CHANGE_MAX_TEXT - 1)}…`;
+}
+
+function toAuditScalar(value: unknown): { ok: true; value: AuditScalar } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value === "string") return { ok: true, value: truncateText(value) };
+  if (typeof value === "number" || typeof value === "boolean") return { ok: true, value };
+  return { ok: false };
+}
+
+/**
+ * Builds the `changes` list for an update audit. Only fields registered in `policy` are compared
+ * (whitelist, in declaration order); `name-only`, masked field names (credentials, email, company)
+ * and non-scalar values are
+ * recorded as `{ field, masked: true }` without values.
+ */
+export function buildAuditChanges<T extends Record<string, unknown>>(
+  before: T,
+  after: T,
+  policy: Partial<Record<keyof T & string, AuditFieldPolicy>>,
+): AuditChange[] {
+  const out: AuditChange[] = [];
+  for (const [field, mode] of Object.entries(policy) as [string, AuditFieldPolicy | undefined][]) {
+    if (!mode) continue;
+    if (out.length >= AUDIT_CHANGE_MAX_ITEMS) break;
+    const prev = before[field];
+    const next = after[field];
+    if (Object.is(prev, next) || (prev == null && next == null)) continue;
+    if (mode === "name-only" || isAuditMaskedField(field)) {
+      out.push({ field, masked: true });
+      continue;
+    }
+    const from = toAuditScalar(prev);
+    const to = toAuditScalar(next);
+    if (!from.ok || !to.ok) {
+      out.push({ field, masked: true });
+      continue;
+    }
+    out.push({ field, from: from.value, to: to.value });
+  }
+  return out;
+}
+
+/** Defense in depth: change items keep only field/from/to/masked, sensitive fields lose values. */
+function sanitizeChanges(items: unknown[]): AuditChange[] {
+  const out: AuditChange[] = [];
+  for (const item of items.slice(0, AUDIT_CHANGE_MAX_ITEMS)) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Record<string, unknown>;
+    if (typeof raw.field !== "string" || !raw.field) continue;
+    const field = raw.field.slice(0, 80);
+    if (raw.masked === true || isAuditMaskedField(field)) {
+      out.push({ field, masked: true });
+      continue;
+    }
+    const change: AuditChange = { field };
+    if ("from" in raw) {
+      const from = toAuditScalar(raw.from);
+      if (!from.ok) {
+        out.push({ field, masked: true });
+        continue;
+      }
+      change.from = from.value;
+    }
+    if ("to" in raw) {
+      const to = toAuditScalar(raw.to);
+      if (!to.ok) {
+        out.push({ field, masked: true });
+        continue;
+      }
+      change.to = to.value;
+    }
+    out.push(change);
+  }
+  return out;
+}
+
 export function sanitizeAuditDetail(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => sanitizeAuditDetail(item));
@@ -52,6 +153,10 @@ export function sanitizeAuditDetail(value: unknown): unknown {
     const out: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
       if (item === undefined) continue;
+      if (key === "changes" && Array.isArray(item)) {
+        out[key] = sanitizeChanges(item);
+        continue;
+      }
       out[key] = isSensitiveKey(key) ? REDACTED : sanitizeAuditDetail(item);
     }
     return out;

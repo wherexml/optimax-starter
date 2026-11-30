@@ -25,7 +25,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { assetAgentApi } from "../asset-agent";
 import { registerAttachmentEntity } from "../core/attachment-registry";
-import { AUDIT_MAX_PAGE, auditResource } from "../core/audit";
+import { AUDIT_MAX_PAGE, auditResource, buildAuditChanges } from "../core/audit";
 import {
   ASSET_IMPORT_TEMPLATE,
   CsvParseError,
@@ -839,7 +839,15 @@ export const assetsRoutes = new Hono<Env>()
             if (dup) throw new Refusal(409, "资产名称已存在");
           }
           const [after] = await tx.update(assets).set(set).where(eq(assets.id, id)).returning();
-          const detail: AuditDetail = { fields };
+          const detail: AuditDetail = {
+            fields,
+            changes: buildAuditChanges(before, after!, {
+              name: "value",
+              domain: "value",
+              owner: "value",
+              stage: "value",
+            }),
+          };
           if (set.stage !== undefined) {
             detail.from = before.stage;
             detail.to = after!.stage;

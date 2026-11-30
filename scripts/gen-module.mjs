@@ -2,7 +2,12 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { getPrimaryField, parseFieldsSpec, toSnakeCase } from "./lib/gen-module-fields.mjs";
+import {
+  auditFieldPolicy,
+  getPrimaryField,
+  parseFieldsSpec,
+  toSnakeCase,
+} from "./lib/gen-module-fields.mjs";
 
 const ROOT = process.env.STARTER_GEN_ROOT
   ? path.resolve(process.env.STARTER_GEN_ROOT)
@@ -100,6 +105,8 @@ label = label.trim();
 const fields = parseFieldsSpec(fieldsSpec);
 const primaryField = getPrimaryField(fields);
 const primaryUnique = primaryField.type !== "boolean";
+// email/company/credential-like primary fields must never reach console_audit.targetName.
+const primaryMaskedForAudit = auditFieldPolicy(primaryField.name) === "name-only";
 const enumFields = fields.filter((f) => f.type === "enum");
 const multiEnumFields = enumFields.filter((f) => f.options.length >= 3);
 const singleEnumFields = enumFields.filter((f) => f.options.length < 3);
@@ -129,6 +136,7 @@ const singularPascal = singularSlug
   .join("");
 const codePrefix = codePrefixArg.trim() || singularSlug.slice(0, 2).toUpperCase();
 const agentPresent = existsSync(path.join(ROOT, "apps/server/src/agent/registry.ts"));
+const auditLabelFields = fields.filter((f) => f.label && f.label !== f.name);
 
 function toPascal(name) {
   return name.slice(0, 1).toUpperCase() + name.slice(1);
@@ -409,7 +417,7 @@ function buildServerModuleContent() {
     (f) => f.optional && (f.type === "string" || f.type === "text" || f.type === "date"),
   );
   const needsContainsPattern = Boolean(searchField);
-  const auditCoreImports = ["AUDIT_MAX_PAGE", "auditResource"];
+  const auditCoreImports = ["AUDIT_MAX_PAGE", "auditResource", "buildAuditChanges"];
   if (needsContainsPattern) auditCoreImports.push("containsPattern");
 
   const querySchemaLines = [];
@@ -601,11 +609,20 @@ ${extraHelperBlock}const querySchema = z.object({
 ${querySchemaLines.join("\n")}
 });
 
-const toResource = (row: { id: number; ${primaryField.name}: unknown }) => ({
+${
+  primaryMaskedForAudit
+    ? `// ${primaryField.name} is name-only: audit targetName uses the record code, never the raw value.
+const toResource = (row: { id: number }) => ({
+  id: row.id,
+  code: \`${codePrefix}-\${String(row.id).padStart(3, "0")}\`,
+  name: \`${codePrefix}-\${String(row.id).padStart(3, "0")}\`,
+});`
+    : `const toResource = (row: { id: number; ${primaryField.name}: unknown }) => ({
   id: row.id,
   code: \`${codePrefix}-\${String(row.id).padStart(3, "0")}\`,
   name: String(row.${primaryField.name} ?? row.id),
-});
+});`
+}
 
 ${normalizeHelper}export const ${camel}Routes = new Hono<Env>()
   .get("/${slug}", requirePermission("${slug}:read"), async (c) => {
@@ -671,8 +688,13 @@ ${patchDupCheck}        const [after] = await tx
           .set(${writePayloadExpr})
           .where(eq(${camel}Table.id, id))
           .returning();
+        // Field-level before/after; email/company and sensitive names stay name-only.
+        const changes = buildAuditChanges(before, after!, {
+${fields.map((f) => `          ${f.name}: ${JSON.stringify(auditFieldPolicy(f.name))},`).join("\n")}
+        });
         await auditResource(tx, "${singularSlug}.update", self, toResource(after!), {
-          fields: Object.keys(parsed.data),
+          fields: changes.map((change) => change.field),
+          changes,
         });
         return after!;
       });
@@ -2191,7 +2213,19 @@ ${summaryGroupBlock}
             .onConflictDoNothing()
             .returning();
           if (!row) throw new Refusal(409, "${primaryField.label}已存在或创建失败");
-          const nameVal = String((row as Record<string, unknown>)[${JSON.stringify(primaryField.name)}] ?? row.id);
+${
+  primaryMaskedForAudit
+    ? `          // ${primaryField.name} is name-only: audit targetName and the tool result use the record code.
+          await auditResource(
+            tx,
+            "${singularSlug}.create",
+            self,
+            { id: row.id, code: recordCode(row.id), name: recordCode(row.id) },
+            { fields: Object.keys(input) },
+            "agent",
+          );
+          return { ok: true, id: row.id, code: recordCode(row.id), name: recordCode(row.id) };`
+    : `          const nameVal = String((row as Record<string, unknown>)[${JSON.stringify(primaryField.name)}] ?? row.id);
           await auditResource(
             tx,
             "${singularSlug}.create",
@@ -2200,7 +2234,8 @@ ${summaryGroupBlock}
             { fields: Object.keys(input) },
             "agent",
           );
-          return { ok: true, id: row.id, code: recordCode(row.id), name: redact(nameVal) };
+          return { ok: true, id: row.id, code: recordCode(row.id), name: redact(nameVal) };`
+}
         });
       },
     });
@@ -2409,6 +2444,23 @@ const centralEdits = [
     ],
   },
   {
+    // Chinese labels for the structured audit diff; fields without a Chinese label stay unregistered
+    // so the UI shows 「未登记字段」 instead of the raw key. Skipped when an older derived project
+    // does not have the registry yet.
+    rel: "apps/web/src/components/audit/audit-field-labels.ts",
+    optional: true,
+    inserts: [
+      {
+        marker: "@starter:audit-field-labels",
+        lines: [
+          `${singularSlug}: {`,
+          ...auditLabelFields.map((f) => `  ${f.name}: ${JSON.stringify(f.label)},`),
+          "},",
+        ],
+      },
+    ],
+  },
+  {
     rel: "apps/web/src/features/dashboard/registry.ts",
     inserts: [
       {
@@ -2536,27 +2588,36 @@ const centralEdits = [
 ];
 
 // Fail fast: every central file and marker must exist before anything is written.
-const centralPlans = centralEdits.map((edit) => {
-  const full = path.join(ROOT, edit.rel);
-  if (!existsSync(full)) {
-    throw new Error(`中心注册文件不存在: ${edit.rel}，已停止生成（未写入任何文件）。`);
-  }
-  let content = readFileSync(full, "utf-8");
-  for (const insert of edit.inserts) {
-    if (!findMarkerLine(content, insert.marker)) {
-      throw new Error(
-        `${edit.rel} 缺少锚点 // ${insert.marker}，已停止生成（未写入任何文件）。请从上游恢复该注释锚点后重试。`,
-      );
+// Optional edits (registries added after a project was derived) are skipped when absent.
+const centralPlans = centralEdits
+  .filter((edit) => !edit.optional || existsSync(path.join(ROOT, edit.rel)))
+  .map((edit) => {
+    const full = path.join(ROOT, edit.rel);
+    if (!existsSync(full)) {
+      throw new Error(`中心注册文件不存在: ${edit.rel}，已停止生成（未写入任何文件）。`);
     }
-    content = insertBeforeMarker(content, insert.marker, insert.lines, edit.rel);
-  }
-  return { full, rel: edit.rel, content };
-});
+    let content = readFileSync(full, "utf-8");
+    for (const insert of edit.inserts) {
+      if (!findMarkerLine(content, insert.marker)) {
+        throw new Error(
+          `${edit.rel} 缺少锚点 // ${insert.marker}，已停止生成（未写入任何文件）。请从上游恢复该注释锚点后重试。`,
+        );
+      }
+      content = insertBeforeMarker(content, insert.marker, insert.lines, edit.rel);
+    }
+    return { full, rel: edit.rel, content };
+  });
 
 if (dryRun) {
   console.log(`Dry-run 通过（共 ${fields.length} 个字段），将创建以下文件并注册契约/路由/侧栏:`);
   for (const file of files) console.log(`  + ${file.rel}`);
   for (const plan of centralPlans) console.log(`  ~ ${plan.rel}`);
+  console.log(
+    `  更新审计：apps/server/src/modules/${slug}.ts 同事务写入 fields 与 buildAuditChanges 字段级变更`,
+  );
+  console.log(
+    `  审计字段标签：${auditLabelFields.length ? auditLabelFields.map((f) => f.label).join("、") : "无（未提供中文标签的字段显示为未登记字段）"}`,
+  );
   process.exit(0);
 }
 

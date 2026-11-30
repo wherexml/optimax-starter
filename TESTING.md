@@ -9,7 +9,7 @@
 | 项 | 当前事实 |
 | --- | --- |
 | 静态检查命令 | `bun run check-types`、`bun run build`、`git diff --check`、`node scripts/e2e/ci-scope-e2e.mjs`（CI `quality` job 同步执行） |
-| E2E 命令 | 接口与数据库事务：`python3 scripts/verify-console.py`、`python3 scripts/verify-foundation.py`（后跟 `--cleanup`）、`python3 scripts/verify-easm-settings.py` + `verify-easm-rollback.py`（后跟 `--cleanup`）、`python3 scripts/verify-system-governance.py`、`python3 scripts/verify-runtime-load.py`；CI 无头浏览器冒烟：`bun run test:web-smoke`（`scripts/e2e/ci-web-smoke.mjs`）；真实浏览器交互：见 [scripts/e2e/README.md](./scripts/e2e/README.md)（含 `system-admin.mjs`、`notifications.mjs`、`forms-dialog.mjs`、`page-layout.mjs`、`filter-state.mjs`） |
+| E2E 命令 | 接口与数据库事务：`python3 scripts/verify-console.py`、`python3 scripts/verify-foundation.py`（后跟 `--cleanup`）、`python3 scripts/verify-easm-settings.py` + `verify-easm-rollback.py`（后跟 `--cleanup`）、`python3 scripts/verify-system-governance.py`、`python3 scripts/verify-runtime-load.py`；CI 无头浏览器冒烟：`bun run test:web-smoke`（`scripts/e2e/ci-web-smoke.mjs`）；真实浏览器交互：见 [scripts/e2e/README.md](./scripts/e2e/README.md)（含 `system-admin.mjs`、`notifications.mjs`、`forms-dialog.mjs`、`page-layout.mjs`、`filter-state.mjs`、`quick-nav.mjs`、`keyboard-shortcuts.mjs`、`table-density.mjs`、`audit-diff.mjs`） |
 | 测试环境及安全数据 | 本地 Docker Compose 独立预览库（`http://127.0.0.1:38140` / `:38141`），仅使用本地演示账号与脚本自动清理的随机 `qa_*` 临时夹具 |
 | 证据目录 | 本地 git 忽略的 `evidence/<task>/`；CI 运行产物上传至 GitHub Actions Artifacts（保留 7 天） |
 | 隔离测试 | 默认仅用真实进程/HTTP/浏览器 E2E；新增 `scripts/e2e/ci-scope-e2e.mjs` 在编写 `ci-scope.mjs` 前先运行失败断言再实现通过 |
@@ -212,3 +212,11 @@
   - 容器栈 HTTP 与事务门禁：`verify-console.py`、`verify-foundation.py` + `--cleanup`、`verify-easm-settings.py` + `verify-easm-rollback.py` + `--cleanup`、新增 `verify-system-governance.py` 全部 PASS。
   - 隔离模型模拟栈：`python3 scripts/e2e/ai-client/run.py --only token,security` **161 项 PASS**（覆盖 `S7` 超管开启熔断即返回 `503 AI_CIRCUIT_OPEN` 零上游请求、恢复放行及 `agent.asset_filter` 脱敏落库）。
   - 真实浏览器 E2E（Ego Browser）：新增 `scripts/e2e/system-admin.mjs` **22 项 PASS**，回归 `quick-nav.mjs` **13 项 PASS**、`navigation-demo.mjs` **22 项 PASS**、`page-layout.mjs` **28 项 PASS**、`forms-dialog.mjs` **17 项 PASS**（合计 **102 项浏览器断言 PASS**），桌面与 `375×812` 手机截图已逐张视觉核验，临时 `qa_*` 账户与测试配置已清理。
+
+### 2026-11-30：R1 键盘效率体系、表格密度与结构化变更对照（已验收）
+
+- **范围**：`QuickNav` 顶部锚定定高与「操作」分组、`?` 快捷键速查、`G` 序列导航、唯一全局键盘监听；`DataTable` 全局行高（默认 44px / 紧凑 36px）；审计 `detail.changes` 字段级变更（`buildAuditChanges` 白名单策略、`sanitizeAuditDetail` 纵深防御）与共享 `AuditDiffView`。零 schema 变更、零迁移。
+- **单测**：`shortcuts.test.ts`、`table-density.test.ts`、`audit-diff-utils.test.ts`、`audit.test.ts`、`gen-module-fields.test.ts` 全量随仓 `bun run test` 执行通过（32 文件 298 条通过，PASS）。
+- **静态与生成器**：`git diff --check`、38 个 R1 文件 `biome lint --diagnostic-level=warn`（0 Error / 0 Warning）、`bun run lint`、`bun run check-types`、`bun run build`、`bun run db:check`、`strip-agent.mjs --dry-run`、`strip-example.mjs --dry-run` 均 PASS；临时副本实测 `--no-example` 裁剪后 `audit-diff-utils.test.ts` + `audit.test.ts` 30/30 通过（Codex 全量派生套件 286 通过、3 跳过）；`STARTER_GEN_ROOT` 实测 `gen:module` 对 `email` / `company` 主字段均生成 `name-only` 与编码 `targetName`。
+- **浏览器 E2E**（`ego lite` TaskSpace `496`，`http://127.0.0.1:38140/`）：`quick-nav.mjs` 16/16 PASS（顶边距定位、`maxShift: 0`、12px 分组标题、空态与折叠边栏）、`table-density.mjs` 14/14 PASS（紧凑行与表头 36px、100 行虚拟滚动实际渲染 22 行 `tbody` 3600px、`/audit` 36px 与移动端 `pointer: coarse` 回退）、`audit-diff.mjs` 21/21 PASS（2 区块抽屉、零原始键名、`email` `name-only` 遮蔽、详情页内联对比）、`keyboard-shortcuts.mjs` 第 1–9b 项 21/21 PASS（含 `/assets?q=a` 输入框屏蔽与 375px 关闭助理恢复 `?`）另配临时成员账户实测 `?` 隐藏管理员项且 `G L` 拦截跳 `/audit` PASS；测试账户已从库中清理。
+- **接口与截图**：`GET /console/audit?action=asset.update&size=1` 与 `?action=account.update&size=1` 实测返回 `changes` 结构且 `email` 仅保留 `{"field":"email","masked":true}`；`/audit` 列表摘要保留基线中文文案；真实截图保存于会话产物目录 `goal-iter-verify/r1-*.png`；本地未推送、未部署。

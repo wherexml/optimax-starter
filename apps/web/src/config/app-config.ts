@@ -60,6 +60,8 @@ export interface NavLeafItem {
   exact?: boolean;
   sidebar?: boolean;
   defaultSearch?: Record<string, string>;
+  /** Optional key sequence such as "g a"; only entries the account can access are bound. */
+  shortcut?: string;
 }
 
 export interface NavGroupItem {
@@ -83,6 +85,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
     aliases: ["概览", "工作台", "总览", "dashboard", "home", "overview", "首页"],
     permissionCode: "workbench:read",
     exact: true,
+    shortcut: "g o",
   },
   // @starter:example-assets-start
   {
@@ -92,6 +95,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
     icon: Boxes,
     aliases: ["assets", "ledger", "inventory", "资产"],
     permissionCode: "assets:read",
+    shortcut: "g a",
   },
   // @starter:example-assets-end
   // @starter:nav-items
@@ -108,6 +112,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
         aliases: ["accounts", "users", "members", "账户", "用户", "人员"],
         permissionCode: "accounts:read",
         adminOnly: true,
+        shortcut: "g u",
       },
       {
         kind: "item",
@@ -118,6 +123,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
         aliases: ["permissions", "rbac", "roles", "matrix", "权限", "角色矩阵"],
         permissionCode: "system:permission:read",
         adminOnly: true,
+        shortcut: "g p",
       },
       {
         kind: "item",
@@ -144,6 +150,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
         permissionCodes: ["system:settings:read", "system:ai:read", "jobs:read"],
         adminOnly: true,
         defaultSearch: { tab: "status" },
+        shortcut: "g s",
       },
       {
         kind: "item",
@@ -154,6 +161,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
         aliases: ["audit", "logs", "activity", "日志", "审计"],
         permissionCode: "audit:read",
         adminOnly: true,
+        shortcut: "g l",
       },
     ],
   },
@@ -173,6 +181,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
       "密码",
     ],
     sidebar: false,
+    shortcut: "g e",
   },
   {
     kind: "group",
@@ -263,6 +272,7 @@ export interface QuickNavEntry {
   admin: boolean;
   icon: LucideIcon;
   defaultSearch?: Record<string, string>;
+  shortcut?: string;
 }
 
 export function getQuickNavEntries(subject: AccessSubject): QuickNavEntry[] {
@@ -278,6 +288,7 @@ export function getQuickNavEntries(subject: AccessSubject): QuickNavEntry[] {
         admin: Boolean(node.adminOnly),
         icon: node.collapsedIcon ?? node.icon,
         defaultSearch: node.defaultSearch,
+        shortcut: node.shortcut,
       });
     } else {
       for (const child of node.children) {
@@ -289,11 +300,38 @@ export function getQuickNavEntries(subject: AccessSubject): QuickNavEntry[] {
           admin: Boolean(child.adminOnly || node.adminOnly),
           icon: child.collapsedIcon ?? child.icon,
           defaultSearch: child.defaultSearch,
+          shortcut: child.shortcut,
         });
       }
     }
   }
   return entries;
+}
+
+export interface NavShortcut {
+  to: NavTarget;
+  label: string;
+  /** Normalized sequence, e.g. "g a". */
+  sequence: string;
+  /** Display key caps, e.g. ["G", "A"]. */
+  keys: string[];
+  defaultSearch?: Record<string, string>;
+}
+
+/** Key sequences for pages the subject can open; inaccessible entries are neither bound nor listed. */
+export function getNavShortcuts(subject: AccessSubject): NavShortcut[] {
+  return getQuickNavEntries(subject)
+    .filter((entry) => Boolean(entry.shortcut?.trim()))
+    .map((entry) => {
+      const parts = entry.shortcut!.trim().toLowerCase().split(/\s+/);
+      return {
+        to: entry.to,
+        label: entry.label,
+        sequence: parts.join(" "),
+        keys: parts.map((k) => k.toUpperCase()),
+        defaultSearch: entry.defaultSearch,
+      };
+    });
 }
 
 function flattenLeaves(): NavLeafItem[] {
