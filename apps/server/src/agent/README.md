@@ -28,6 +28,33 @@
 
 `managedGateway` 按 revision 与配置缓存网关，配置变化后旧网关在超时后关闭，进行中的对话不受影响。
 
+## 模型输出裁剪（toModelOutput）
+
+只读工具向 `context.citations` 追加完整引用（`{ id, title, snippet, to, search }`）供前端渲染来源卡、芯片与跳转；但投喂给模型的工具结果应当裁剪，避免把展示字段与长文本重复灌进上下文浪费 token。
+
+- 用 AI SDK 的 `tool({ ..., toModelOutput })` 把模型侧载荷收敛为精简 JSON：只保留模型推理必需的字段（如编号、名称、关键状态与命中数量），省略 `to`、`search`、完整 `snippet`、HTML/Markdown 片段与前端展示专用字段。
+- `execute` 的返回值仍是完整对象，前端 `tool-*` part 的 `output` 据此渲染富表格、引用胶囊与实体芯片；`toModelOutput` 只影响喂给模型的那一份。
+- 流式中间进度结果请在返回中标记 `preliminary: true`（运行时在 `packages/agent/src/chat.ts` 的 `onStepEnd` 中跳过它们，避免被误判为「无进展」而提前收尾），只有最终结果参与进度与重复判定。
+- 裁剪后仍需保证引用编号（`E1`、`E2`）在模型文本与前端来源列表之间一致，便于「引用来源」回链与跨轮继承。
+
+示例骨架：
+
+```ts
+tool({
+  description: "检索资产台账",
+  inputSchema,
+  async execute(input) {
+    const rows = await queryAssets(input);
+    rows.forEach((row, i) => context.citations.push({ id: `E${i + 1}`, title: row.name, snippet: row.summary, to: `/assets/${row.id}` }));
+    return { items: rows, citations: context.citations }; // 前端展示用完整对象
+  },
+  toModelOutput: ({ items }) => ({
+    type: "json",
+    value: { count: items.length, items: items.map((r) => ({ id: `AS-${r.id}`, name: r.name, stage: r.stage })) },
+  }),
+});
+```
+
 ## 写操作确认
 
 需要确认的工具声明 `needsApproval: true`。服务端把 SDK 的确认 id 替换为 HMAC-SHA256 签名（绑定账户、调用 id、工具名、输入、15 分钟有效期，密钥只在进程内存中）。确认回传时 `routes.ts` 会：

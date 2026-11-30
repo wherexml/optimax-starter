@@ -37,6 +37,60 @@ export const DEFAULT_ENTITY_LINK_RULES: EntityLinkRule[] = [
   // @starter:entity-link-rules
 ];
 
+/**
+ * CommonMark only lets `1.`-prefixed ordered lists interrupt a paragraph, so a continuation list
+ * like `6. ...`–`14. ...` glued to the previous line renders inline instead of as `<ol start="6">`.
+ * This inserts a single blank line before such a list item while skipping fenced code blocks,
+ * quotes, tables, headings and lines that are already lists or indented continuations.
+ */
+export function normalizeMarkdownLists(markdown: string): string {
+  const lines = markdown.split("\n");
+  const out: string[] = [];
+  let fence: string | null = null;
+  for (const line of lines) {
+    const fenceMatch = /^(`{3,}|~{3,})/.exec(line.trimStart());
+    if (fenceMatch) {
+      const marker = (fenceMatch[1] ?? "")[0] ?? "";
+      if (!fence) fence = marker;
+      else if (fence === marker) fence = null;
+      out.push(line);
+      continue;
+    }
+    if (!fence && /^\d+[.)]\s+\S/.test(line) && out.length > 0) {
+      const prev = out[out.length - 1] ?? "";
+      const prevTrim = prev.trim();
+      const prevIsList = /^\s*(?:\d+[.)]|[-*+])\s+/.test(prev);
+      const prevIsIndented = /^\s+\S/.test(prev);
+      const prevIsBlock =
+        !prevTrim ||
+        prevTrim.startsWith(">") ||
+        prevTrim.startsWith("|") ||
+        /^#{1,6}\s/.test(prevTrim);
+      if (!prevIsBlock && !prevIsList && !prevIsIndented) out.push("");
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
+/**
+ * Clips a quoted assistant answer to a readable length without tearing bold or fenced-code markers,
+ * preferring a line break near the end so the Markdown quote card stays valid.
+ */
+export function clipMarkdownQuote(raw: string, max = 900): string {
+  const text = raw.trim();
+  if (text.length <= max) return text;
+  const slice = text.slice(0, max);
+  const lastBreak = slice.lastIndexOf("\n");
+  const cut = lastBreak >= Math.floor(max * 0.45) ? slice.slice(0, lastBreak) : slice;
+  let cleaned = cut.replace(/\[\[E?\d*$/g, "").trimEnd();
+  if ((cleaned.match(/\*\*/g)?.length ?? 0) % 2 === 1) {
+    cleaned = cleaned.replace(/\*\*[^*]*$/, "").trimEnd();
+  }
+  if ((cleaned.match(/```/g)?.length ?? 0) % 2 === 1) cleaned += "\n```";
+  return `${cleaned}\n\n…`;
+}
+
 function isCitation(value: unknown): value is AgentCitation {
   if (!value || typeof value !== "object") return false;
   const citation = value as AgentCitation;

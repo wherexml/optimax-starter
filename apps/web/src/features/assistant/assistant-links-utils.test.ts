@@ -1,10 +1,12 @@
 import type { UIMessage } from "@optimax-starter/agent/react";
 import { describe, expect, it } from "vitest";
 import {
+  clipMarkdownQuote,
   DEFAULT_ENTITY_LINK_RULES,
   ENTITY_HREF_PREFIX,
   type EntityLinkRule,
   messageCitations,
+  normalizeMarkdownLists,
   resolveEntityToken,
   resolveMessageCitations,
   rewriteMarkdownEntityTokens,
@@ -195,5 +197,57 @@ describe("entity link chip registry utilities", () => {
     } else {
       expect(resolveEntityToken("AS-1000")).toBeNull();
     }
+  });
+});
+
+describe("normalizeMarkdownLists", () => {
+  it("inserts a blank line before a continuation list glued to a bold heading", () => {
+    const input = ["**后续步骤**", "6. 核对资产负责人", "7. 更新阶段"].join("\n");
+    expect(normalizeMarkdownLists(input)).toBe(
+      ["**后续步骤**", "", "6. 核对资产负责人", "7. 更新阶段"].join("\n"),
+    );
+  });
+
+  it("does not insert a blank line inside fenced code blocks", () => {
+    const input = ["说明：", "", "```ts", "const steps = [", "6. 1", "];", "```"].join("\n");
+    expect(normalizeMarkdownLists(input)).toBe(input);
+  });
+
+  it("leaves an already spaced or continuous list untouched", () => {
+    const spaced = ["段落", "", "1. 第一", "2. 第二"].join("\n");
+    expect(normalizeMarkdownLists(spaced)).toBe(spaced);
+    const continuous = ["1. 第一", "2. 第二", "3. 第三"].join("\n");
+    expect(normalizeMarkdownLists(continuous)).toBe(continuous);
+  });
+
+  it("does not insert blank lines after headings, quotes or table rows", () => {
+    const heading = ["## 标题", "6. 项目"].join("\n");
+    expect(normalizeMarkdownLists(heading)).toBe(heading);
+    const quote = ["> 引用", "6. 项目"].join("\n");
+    expect(normalizeMarkdownLists(quote)).toBe(quote);
+  });
+});
+
+describe("clipMarkdownQuote", () => {
+  it("returns short text unchanged", () => {
+    expect(clipMarkdownQuote("简短回答")).toBe("简短回答");
+  });
+
+  it("truncates long text and appends an ellipsis line", () => {
+    const clipped = clipMarkdownQuote("a".repeat(2000), 100);
+    expect(clipped.endsWith("\n\n…")).toBe(true);
+    expect(clipped.length).toBeLessThan(2000);
+  });
+
+  it("does not leave a dangling bold marker", () => {
+    const input = `${"x".repeat(80)}\n**未闭合的加粗片段继续写很多内容超出上限`;
+    const clipped = clipMarkdownQuote(input, 90);
+    expect((clipped.replace(/…$/, "").match(/\*\*/g)?.length ?? 0) % 2).toBe(0);
+  });
+
+  it("closes an unbalanced fenced code block", () => {
+    const input = `${"y".repeat(80)}\n\`\`\`ts\nconst value = ${"z".repeat(60)}`;
+    const clipped = clipMarkdownQuote(input, 100);
+    expect((clipped.match(/```/g)?.length ?? 0) % 2).toBe(0);
   });
 });

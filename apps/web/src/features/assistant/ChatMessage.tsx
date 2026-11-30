@@ -1,5 +1,11 @@
 // Message surfaces adapted from Beautiful Pi Web MessageView / MarkdownBody (4a308ed, MIT, see beautiful-pi/LICENSE).
-import type { ToolUIPart, UIMessage } from "@optimax-starter/agent/react";
+import { isPreliminaryToolPart, type ToolUIPart, type UIMessage } from "@optimax-starter/agent/react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@optimax-starter/ui/components/tooltip";
 import { Brain, Check, ChevronRight, Copy, Files, GitFork, Quote, RefreshCw } from "lucide-react";
 import { memo, type ReactNode, useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -11,7 +17,9 @@ import { copyText } from "./beautiful-pi/clipboard";
 import { RichDataTable } from "./beautiful-pi/RichDataTable";
 import { CITATION_HREF_PREFIX, extractHastTable } from "./beautiful-pi/data-table";
 import {
+  clipMarkdownQuote,
   ENTITY_HREF_PREFIX,
+  normalizeMarkdownLists,
   resolveEntityToken,
   rewriteMarkdownEntityTokens,
   splitTextByEntityTokens,
@@ -21,9 +29,14 @@ import { EntityRefChip } from "./EntityRefChip";
 import { type MessageMeta, messageCitations, messageText, readableAssistantText } from "./session";
 import { ApprovalCard, ToolGroup, toolName, WRITE_TOOLS } from "./ToolSteps";
 
+/** A quoted assistant answer carried into the composer and stored on the follow-up user message. */
+export type QuotedSnippet = { text: string; citations: AgentCitation[] };
+
 function renderRichMarkdown(markdown: string, citations: AgentCitation[]) {
+  // Continuation lists (`6.`–`14.`) only break onto their own lines after a blank line.
+  const normalized = normalizeMarkdownLists(markdown);
   // Literal examples in fenced or inline code are not rewritten. Unknown ids stay plain text.
-  const withCitations = markdown
+  const withCitations = normalized
     .split(/(```[\s\S]*?```|`[^`\n]*`)/)
     .map((part, index) =>
       index % 2
@@ -136,23 +149,29 @@ function Thinking({ text, streaming }: { text: string; streaming: boolean }) {
 
 function IconAction({
   label,
+  tip,
   onClick,
   children,
 }: {
   label: string;
+  tip?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      className="pi-icon pi-msg-action"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      {children}
-    </button>
+    <Tooltip>
+      <TooltipTrigger
+        type="button"
+        className="pi-icon pi-msg-action"
+        aria-label={label}
+        onClick={onClick}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent className="whitespace-nowrap rounded-md" sideOffset={6}>
+        {tip ?? label}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -161,6 +180,7 @@ function CopyAction({ text }: { text: string }) {
   return (
     <IconAction
       label="复制回答"
+      tip={copied ? "已复制" : "复制回答"}
       onClick={() =>
         void copyText(text).then((ok) => {
           if (!ok) return;
@@ -241,20 +261,36 @@ export function StreamMessage({
   respond: (id: string, approved: boolean) => void;
   onRegenerate?: () => void;
   onFork?: () => void;
-  onQuote?: (text: string) => void;
+  onQuote?: (quote: QuotedSnippet) => void;
   onSources?: (citations: AgentCitation[]) => void;
 }) {
   if (message.role === "user") {
-    const scope = (message.metadata as { scope?: string } | undefined)?.scope;
+    const meta = message.metadata as
+      | { scope?: string; quote?: QuotedSnippet; question?: string }
+      | undefined;
+    const raw = messageText(message);
+    const quoted = meta?.quote;
+    const body = meta?.question ?? raw;
     return (
       <article className="pi-msg-user" aria-label="问题">
-        {scope && (
+        {meta?.scope && (
           <span className="pi-msg-user-scope">
             <Files size={12} aria-hidden="true" />
-            {scope}
+            {meta.scope}
           </span>
         )}
-        <p className="pi-msg-user-pill">{messageText(message)}</p>
+        {quoted && (
+          <div className="pi-msg-user-quote">
+            <span className="pi-msg-user-quote-label">
+              <Quote size={11} aria-hidden="true" />
+              引用回答
+            </span>
+            <div className="pi-quote-markdown">
+              <Markdown text={quoted.text} citations={quoted.citations ?? []} />
+            </div>
+          </div>
+        )}
+        {body && <p className="pi-msg-user-pill">{body}</p>}
       </article>
     );
   }
@@ -266,7 +302,10 @@ export function StreamMessage({
   const waiting =
     live &&
     (!tail ||
-      (tail.kind === "tools" && tail.parts.every((part) => part.state === "output-available")));
+      (tail.kind === "tools" &&
+        tail.parts.every(
+          (part) => part.state === "output-available" && !isPreliminaryToolPart(part),
+        )));
   return (
     <article className="pi-msg-assistant" aria-label="回答" data-live={live || undefined}>
       {parts.map((segment) =>
@@ -293,24 +332,29 @@ export function StreamMessage({
               引用来源 {citations.length}
             </button>
           )}
-          <span className="pi-msg-actions">
-            {text && <CopyAction text={text} />}
-            {onRegenerate && (
-              <IconAction label="重新生成" onClick={onRegenerate}>
-                <RefreshCw size={15} />
-              </IconAction>
-            )}
-            {onFork && (
-              <IconAction label="从此处新建分支" onClick={onFork}>
-                <GitFork size={15} />
-              </IconAction>
-            )}
-            {text && onQuote && (
-              <IconAction label="引用追问" onClick={() => onQuote(text)}>
-                <Quote size={15} />
-              </IconAction>
-            )}
-          </span>
+          <TooltipProvider delay={120}>
+            <span className="pi-msg-actions">
+              {text && <CopyAction text={text} />}
+              {onRegenerate && (
+                <IconAction label="重新生成" onClick={onRegenerate}>
+                  <RefreshCw size={15} />
+                </IconAction>
+              )}
+              {onFork && (
+                <IconAction label="从此处新建分支" onClick={onFork}>
+                  <GitFork size={15} />
+                </IconAction>
+              )}
+              {text && onQuote && (
+                <IconAction
+                  label="引用追问"
+                  onClick={() => onQuote({ text: clipMarkdownQuote(text), citations })}
+                >
+                  <Quote size={15} />
+                </IconAction>
+              )}
+            </span>
+          </TooltipProvider>
         </footer>
       )}
     </article>

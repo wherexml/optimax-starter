@@ -1,5 +1,12 @@
 // Agent process timeline and approval cards adapted from Beautiful Pi Web MessageView ToolCallBlock (4a308ed, MIT, see beautiful-pi/LICENSE).
-import type { ToolUIPart } from "@optimax-starter/agent/react";
+import {
+  createToolUIRegistry,
+  isPreliminaryToolPart,
+  type ToolPhase,
+  type ToolUIPart,
+  toolPartName,
+  toolPartPhase,
+} from "@optimax-starter/agent/react";
 import {
   ChevronDown,
   CircleAlert,
@@ -36,6 +43,16 @@ export const TOOLS: Record<string, { label: string; icon: ReactNode }> = {
   // @starter:agent-step-tools
 };
 
+/**
+ * Declarative per-tool UI registry built from `TOOLS` / `WRITE_TOOLS`. Keeping those two
+ * records as the source of truth preserves the `gen:module` and `--no-example` anchors while
+ * the shared `createToolUIRegistry` drives labels, icons and optional streaming progress cards.
+ */
+const TOOL_REGISTRY = createToolUIRegistry<ReactNode>();
+for (const [name, spec] of Object.entries(TOOLS)) {
+  TOOL_REGISTRY.register(name, { ...spec, kind: WRITE_TOOLS.has(name) ? "approval" : "read" });
+}
+
 /** Human-readable names for common tool input fields. Unknown keys are shown as-is. */
 const FIELD_LABELS: Record<string, string> = {
   to: "页面",
@@ -49,8 +66,8 @@ const FIELD_LABELS: Record<string, string> = {
   // @starter:example-assets-end
 };
 
-export const toolName = (part: ToolUIPart) => part.type.slice(5);
-export const toolLabel = (name: string) => TOOLS[name]?.label ?? "执行操作";
+export const toolName = toolPartName;
+export const toolLabel = (name: string) => TOOL_REGISTRY.label(name);
 
 /** "编号：3，阶段：待复核" style summary of a flat tool input. */
 export function describeInput(input: unknown): string {
@@ -64,26 +81,14 @@ export function describeInput(input: unknown): string {
     .join("，");
 }
 
-type Phase = "running" | "done" | "error" | "denied";
-function phase(part: ToolUIPart): Phase {
-  if (part.state === "output-available") return "done";
-  if (part.state === "output-error") return "error";
-  if (
-    part.state === "output-denied" ||
-    (part.state === "approval-responded" && !part.approval.approved)
-  ) {
-    return "denied";
-  }
-  return "running";
-}
-const PHASE_TEXT: Record<Phase, string> = {
+const PHASE_TEXT: Record<ToolPhase, string> = {
   running: "执行中",
   done: "已完成",
   error: "未完成",
   denied: "已取消",
 };
 
-function PhaseIcon({ value }: { value: Phase }) {
+function PhaseIcon({ value }: { value: ToolPhase }) {
   if (value === "running") return <span className="pi-step-pulse" aria-hidden="true" />;
   if (value === "done") return <CircleCheck size={14} aria-hidden="true" />;
   if (value === "denied") return <CircleSlash size={14} aria-hidden="true" />;
@@ -130,30 +135,43 @@ function ToolOutput({ part }: { part: ToolUIPart }) {
 }
 
 export function ToolStep({ part }: { part: ToolUIPart }) {
-  const name = toolName(part);
-  const value = phase(part);
+  const name = toolPartName(part);
+  const value = toolPartPhase(part);
+  const preliminary = isPreliminaryToolPart(part);
+  const spec = TOOL_REGISTRY.get(name);
   const [open, setOpen] = useState(false);
-  const summary = describeInput(part.input);
+  // Streaming intermediate progress auto-expands so the live trail stays visible.
+  const expanded = open || preliminary;
+  const progress =
+    part.state === "output-available" ? spec?.progressText?.(part.output) : undefined;
+  const summary = (preliminary && progress) || describeInput(part.input) || progress || "";
   return (
-    <div className="pi-step" data-phase={value}>
+    <div className="pi-step" data-phase={value} data-streaming={preliminary || undefined}>
       <button
         type="button"
         className="pi-step-head"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        aria-expanded={expanded}
+        onClick={() => setOpen(!expanded)}
       >
-        <span className="pi-step-icon">{TOOLS[name]?.icon ?? <Wrench size={14} />}</span>
-        <span className="pi-step-label">{toolLabel(name)}</span>
+        <span className="pi-step-icon">{spec?.icon ?? <Wrench size={14} />}</span>
+        <span className="pi-step-label">{TOOL_REGISTRY.label(name)}</span>
         {summary && <span className="pi-step-summary">{summary}</span>}
         <span className="pi-step-state">
           <PhaseIcon value={value} />
-          {PHASE_TEXT[value]}
+          {preliminary ? "进度中" : PHASE_TEXT[value]}
         </span>
         <ChevronDown size={13} className="pi-step-chevron" aria-hidden="true" />
       </button>
-      {open && (
+      {expanded && (
         <div className="pi-step-body">
-          <ToolOutput part={part} />
+          {spec?.render?.({
+            name,
+            part,
+            phase: value,
+            preliminary,
+            input: part.input,
+            output: part.state === "output-available" ? part.output : undefined,
+          }) ?? <ToolOutput part={part} />}
         </div>
       )}
     </div>
@@ -170,8 +188,8 @@ export function ToolGroup({ parts, running }: { parts: ToolUIPart[]; running: bo
       </div>
     );
   }
-  const pending = parts.some((part) => phase(part) === "running");
-  const failed = parts.filter((part) => phase(part) === "error").length;
+  const pending = parts.some((part) => toolPartPhase(part) === "running");
+  const failed = parts.filter((part) => toolPartPhase(part) === "error").length;
   const expanded = open || (running && pending);
   const status = [pending ? "执行中" : "", failed ? `${failed} 次未完成` : ""]
     .filter(Boolean)
@@ -217,9 +235,9 @@ export function ApprovalCard({
   busy: boolean;
   respond: (id: string, approved: boolean) => void;
 }) {
-  const name = toolName(part);
+  const name = toolPartName(part);
   const summary = describeInput(part.input);
-  const state = part.state === "approval-requested" ? "pending" : phase(part);
+  const state = part.state === "approval-requested" ? "pending" : toolPartPhase(part);
   return (
     <section className="pi-approval" aria-label="确认操作" data-state={state}>
       <header>
@@ -227,7 +245,7 @@ export function ApprovalCard({
           <ShieldCheck size={16} aria-hidden="true" />
         </span>
         <div>
-          <strong>{toolLabel(name)}</strong>
+          <strong>{TOOL_REGISTRY.label(name)}</strong>
           {summary && <p>{summary}</p>}
         </div>
         {state !== "pending" && (

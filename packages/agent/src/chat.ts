@@ -123,6 +123,9 @@ export function createChatHandler({
           longestLookupRound = Math.max(longestLookupRound, Date.now() - roundStartedAt);
           let foundNewResult = false;
           for (const result of toolResults) {
+            // Streaming preliminary results repeat each other by design; counting them as
+            // "no progress" would force an early conclusion before the final tool output.
+            if ("preliminary" in result && result.preliminary) continue;
             const seen = observations.some(
               (prior) =>
                 prior.tool === result.toolName && isDeepStrictEqual(prior.output, result.output),

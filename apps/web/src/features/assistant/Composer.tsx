@@ -23,6 +23,7 @@ import {
   LayoutDashboard,
   MessageSquarePlus,
   Navigation,
+  Quote,
   Square,
   X,
 } from "lucide-react";
@@ -65,6 +66,7 @@ import {
   searchConsoleEntities,
 } from "@/features/navigation/entity-search";
 import type { AgentScope } from "./api";
+import { Markdown, type QuotedSnippet } from "./ChatMessage";
 import { scopeLabel } from "./session";
 
 export type Command = {
@@ -162,6 +164,9 @@ export type ComposerProps = {
   /** Scope of the page behind the drawer; offered again after the chip is removed. */
   pageScope?: AgentScope;
   setScope: (scope?: AgentScope) => void;
+  /** Structured quoted answer rendered above the input; sent together with the follow-up. */
+  quote?: QuotedSnippet;
+  onClearQuote?: () => void;
   busy: boolean;
   onSend: () => void;
   onStop: () => void;
@@ -177,6 +182,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     scope,
     pageScope,
     setScope,
+    quote,
+    onClearQuote,
     busy,
     onSend,
     onStop,
@@ -353,13 +360,41 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               </span>
             </div>
           )}
+          {quote && (
+            <div className="pi-quote-card" role="region" aria-label="引用内容预览">
+              <div className="pi-quote-head">
+                <span className="pi-quote-label">
+                  <Quote size={12} aria-hidden="true" />
+                  引用回答
+                </span>
+                {onClearQuote && (
+                  <button
+                    type="button"
+                    className="pi-quote-clear"
+                    aria-label="移除引用"
+                    title="移除引用"
+                    onClick={onClearQuote}
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+              <div className="pi-quote-markdown">
+                <Markdown text={quote.text} citations={quote.citations} />
+              </div>
+            </div>
+          )}
           <TriggerMenuInput
             ref={editor}
             rows={1}
             maxLength={MAX_DRAFT}
             aria-label="输入问题"
             placeholder={
-              entitiesEnabled ? "输入问题，/ 打开快捷指令，@ 引用实体" : "输入问题，/ 打开快捷指令"
+              quote
+                ? "基于上方引用内容输入追问…"
+                : entitiesEnabled
+                  ? "输入问题，/ 打开快捷指令，@ 引用实体"
+                  : "输入问题，/ 打开快捷指令"
             }
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

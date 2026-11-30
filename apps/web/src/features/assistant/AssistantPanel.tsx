@@ -1,15 +1,13 @@
 // Assistant workbench inside the right-hand drawer. Layout adapted from Beautiful Pi Web ChatWindow / AppShell (4a308ed, MIT, see beautiful-pi/LICENSE).
 import { Link } from "@tanstack/react-router";
+import { Files, History as HistoryIcon, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import {
-  Download,
-  Files,
-  History as HistoryIcon,
-  Maximize2,
-  Minimize2,
-  Plus,
-  X,
-} from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@optimax-starter/ui/components/tooltip";
+import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { APP_CONFIG } from "@/config/app-config";
 import type { Account } from "@/console-client";
 import { hasPermission, useAccount } from "@/features/auth/session";
@@ -39,33 +37,50 @@ type PanelProps = {
   onClose: () => void;
 };
 
+/** Icon button with an instant UI SDK tooltip; no native title to avoid a double hint. */
+function TipIcon({
+  label,
+  side = "bottom",
+  children,
+  ...rest
+}: ComponentProps<"button"> & {
+  label: string;
+  side?: "top" | "right" | "bottom" | "left";
+}) {
+  const button = (
+    <button type="button" aria-label={label} {...rest}>
+      {children}
+    </button>
+  );
+  return (
+    <Tooltip>
+      <TooltipTrigger render={button} />
+      <TooltipContent side={side} className="whitespace-nowrap rounded-md" sideOffset={6}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
-    <button
-      type="button"
-      className="pi-icon"
-      aria-label="关闭智能助理"
-      title="关闭（Esc）"
-      onClick={onClose}
-    >
+    <TipIcon label="关闭智能助理" className="pi-icon" onClick={onClose}>
       <X size={17} />
-    </button>
+    </TipIcon>
   );
 }
 
 function ExpandButton({ wide, onExpand }: { wide: boolean; onExpand: () => void }) {
   const label = wide ? "退出全屏" : "全屏展开";
   return (
-    <button
-      type="button"
+    <TipIcon
+      label={label}
       className="pi-icon pi-expand-panel"
-      aria-label={label}
       aria-pressed={wide}
-      title={label}
       onClick={onExpand}
     >
       {wide ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-    </button>
+    </TipIcon>
   );
 }
 
@@ -94,10 +109,12 @@ function Unavailable({
             <AssistantBrandMark size={20} className="pi-panel-mark" />
             <h1>智能助理</h1>
           </div>
-          <div className="pi-header-actions">
-            <ExpandButton wide={wide} onExpand={onExpand} />
-            <CloseButton onClose={onClose} />
-          </div>
+          <TooltipProvider delay={120}>
+            <div className="pi-header-actions">
+              <ExpandButton wide={wide} onExpand={onExpand} />
+              <CloseButton onClose={onClose} />
+            </div>
+          </TooltipProvider>
         </header>
         <div className="pi-unavailable" role="status">
           {!status ? (
@@ -177,6 +194,19 @@ function Workbench({
     setTurnSources([]);
   }, [current?.id]);
 
+  const isWideDesktop = () =>
+    wide && typeof window !== "undefined" && window.matchMedia("(min-width: 900px)").matches;
+
+  // Full-screen desktop keeps the session rail docked as a persistent left column; exiting
+  // full-screen collapses it back to the compact slide-over. Manual toggles in between persist.
+  useEffect(() => {
+    if (isWideDesktop()) {
+      setRail(true);
+    } else if (!wide) {
+      setRail(false);
+    }
+  }, [wide]);
+
   // A new page scope attaches to an empty session or opens a fresh one; history is never rewritten.
   useEffect(() => {
     const scope = request.scope;
@@ -218,15 +248,18 @@ function Workbench({
   }
   function select(id: string) {
     setHistory((previous) => ({ ...previous, active: id }));
-    setRail(false);
+    // Full-screen keeps the docked rail open after picking a session.
+    if (!isWideDesktop()) setRail(false);
   }
   function create(seed?: Partial<Session>) {
-    const session = blankSession(seed ?? (request.scope ? { scope: request.scope } : undefined));
+    // A fresh conversation is blank; page scope is only carried when explicitly seeded
+    // (page "问助理" effect or "从此处新建分支"), never inherited from the current page.
+    const session = blankSession(seed);
     setHistory((previous) => ({
       active: session.id,
       sessions: capSessions([session, ...previous.sessions]),
     }));
-    setRail(false);
+    if (!isWideDesktop()) setRail(false);
   }
   function remove(id: string) {
     setHistory((previous) => {
@@ -275,56 +308,39 @@ function Workbench({
       )}
       <section className="pi-chat" aria-label="智能助理">
         <header className="pi-chat-header">
-          <button
-            className="pi-icon"
-            type="button"
-            aria-label="历史对话"
-            aria-pressed={rail}
-            title="历史对话"
-            onClick={() => setRail(!rail)}
-          >
-            <HistoryIcon size={16} />
-          </button>
-          <div className="pi-title">
-            <AssistantBrandMark size={20} className="pi-panel-mark" />
-            <h1 title={status.model ?? undefined}>{current.title}</h1>
-            <BranchNavigator sessions={branchNodes} activeId={current.id} onSelect={select} />
-          </div>
-          <div className="pi-header-actions">
-            <button
+          <TooltipProvider delay={120}>
+            <TipIcon
+              label="历史对话"
               className="pi-icon"
-              type="button"
-              aria-label="新对话"
-              title="新对话"
-              disabled={busy}
-              onClick={() => create()}
+              aria-pressed={rail}
+              onClick={() => setRail(!rail)}
             >
-              <Plus size={17} />
-            </button>
-            <button
-              className="pi-icon pi-sources-toggle"
-              type="button"
-              aria-label="引用来源"
-              aria-pressed={sourcesOpen}
-              title="引用来源"
-              onClick={() => setSourcesOpen(!sourcesOpen)}
-            >
-              <Files size={16} />
-              {railSources.length > 0 && <span className="pi-count">{railSources.length}</span>}
-            </button>
-            <button
-              className="pi-icon"
-              type="button"
-              aria-label="导出对话"
-              title="导出 Markdown"
-              disabled={!turnCount(current) || busy}
-              onClick={exportCurrent}
-            >
-              <Download size={16} />
-            </button>
-            <ExpandButton wide={wide} onExpand={onExpand} />
-            <CloseButton onClose={onClose} />
-          </div>
+              <HistoryIcon size={16} />
+            </TipIcon>
+            <div className="pi-title">
+              <AssistantBrandMark size={20} className="pi-panel-mark" />
+              <h1 title={status.model ?? undefined}>{current.title}</h1>
+              <BranchNavigator sessions={branchNodes} activeId={current.id} onSelect={select} />
+            </div>
+            <div className="pi-header-actions">
+              {!rail && (
+                <TipIcon label="新对话" className="pi-icon" disabled={busy} onClick={() => create()}>
+                  <Plus size={17} />
+                </TipIcon>
+              )}
+              <TipIcon
+                label="引用来源"
+                className="pi-icon pi-sources-toggle"
+                aria-pressed={sourcesOpen}
+                onClick={() => setSourcesOpen(!sourcesOpen)}
+              >
+                <Files size={16} />
+                {railSources.length > 0 && <span className="pi-count">{railSources.length}</span>}
+              </TipIcon>
+              <ExpandButton wide={wide} onExpand={onExpand} />
+              <CloseButton onClose={onClose} />
+            </div>
+          </TooltipProvider>
         </header>
         <Conversation
           key={current.id}

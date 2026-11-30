@@ -23,7 +23,7 @@ import { stepDownAssistantWidth } from "./AssistantDrawer";
 import { AgentLoadingState } from "./beautiful-pi/AgentLoadingState";
 import { ChatMinimap } from "./beautiful-pi/ChatMinimap";
 import { buildConversationReferencePrompt } from "./beautiful-pi/composer";
-import { StreamMessage } from "./ChatMessage";
+import { type QuotedSnippet, StreamMessage } from "./ChatMessage";
 import { COMMANDS, type Command, Composer, type ComposerHandle } from "./Composer";
 import {
   messageText,
@@ -66,6 +66,9 @@ function outbound(messages: UIMessage[]) {
   }));
 }
 
+const userQuestionText = (message: UIMessage) =>
+  (message.metadata as { question?: string } | undefined)?.question ?? messageText(message);
+
 export function Conversation({
   session,
   account,
@@ -95,6 +98,7 @@ export function Conversation({
   const cache = useQueryClient();
   const [draft, setDraft] = useState(session.draft);
   const [scope, setScope] = useState<AgentScope | undefined>(session.scope);
+  const [quote, setQuote] = useState<QuotedSnippet>();
   const [banner, setBanner] = useState<Banner>();
   const [atBottom, setAtBottom] = useState(true);
   const scopeRef = useRef(scope);
@@ -180,7 +184,7 @@ export function Conversation({
         title:
           previous.renamed || !question
             ? previous.title
-            : messageText(question).slice(0, 34) || previous.title,
+            : userQuestionText(question).slice(0, 34) || previous.title,
         updatedAt: previous.messages.length !== messages.length ? Date.now() : previous.updatedAt,
       };
     });
@@ -246,8 +250,21 @@ export function Conversation({
     setBanner(undefined);
     chat.clearError();
     follow.current = true;
-    void chat.sendMessage({ text: question, metadata: label ? { scope: label } : undefined });
+    // The quote travels in the message text so the model keeps full context; the structured
+    // quote and the bare follow-up are stored in metadata for a layered transcript render.
+    const outgoing = quote ? buildConversationReferencePrompt(question, [quote.text]) : question;
+    const metadata: Record<string, unknown> = {};
+    if (label) metadata.scope = label;
+    if (quote) {
+      metadata.quote = quote;
+      metadata.question = question;
+    }
+    void chat.sendMessage({
+      text: outgoing,
+      metadata: Object.keys(metadata).length ? metadata : undefined,
+    });
     setDraft("");
+    setQuote(undefined);
   }
 
   function run(command: Command) {
@@ -269,7 +286,7 @@ export function Conversation({
   const error = chat.error ? { kind: "error" as const, text: mapAgentError(chat.error) } : banner;
   const turns = chat.messages
     .filter((message) => message.role === "user")
-    .map((message) => ({ id: message.id, question: messageText(message) }));
+    .map((message) => ({ id: message.id, question: userQuestionText(message) }));
 
   return (
     <>
@@ -345,8 +362,8 @@ export function Conversation({
                           });
                         }
                   }
-                  onQuote={(text) => {
-                    setDraft(buildConversationReferencePrompt(draft, [text.slice(0, 800)]));
+                  onQuote={(snippet) => {
+                    setQuote(snippet);
                     composer.current?.focus();
                   }}
                   onSources={onShowSources}
@@ -414,6 +431,8 @@ export function Conversation({
         scope={scope}
         pageScope={pageScope}
         setScope={setScope}
+        quote={quote}
+        onClearQuote={() => setQuote(undefined)}
         busy={busy}
         onSend={() => send()}
         onStop={() => {
@@ -421,7 +440,7 @@ export function Conversation({
           setBanner({ kind: "stopped", text: "已停止生成" });
         }}
         onCommand={run}
-        lastQuestion={lastQuestion ? messageText(lastQuestion) : undefined}
+        lastQuestion={lastQuestion ? userQuestionText(lastQuestion) : undefined}
         notice={
           storageError ? (
             <span role="alert" className="pi-storage-error">

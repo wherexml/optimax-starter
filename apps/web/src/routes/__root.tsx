@@ -220,7 +220,7 @@ function SidebarLeaf({
     return (
       <Tooltip>
         <TooltipTrigger render={linkNode} />
-        <TooltipContent side="right" sideOffset={8}>
+        <TooltipContent side="right" sideOffset={10} className="whitespace-nowrap">
           {compact ? collapsedTitle : item.label}
         </TooltipContent>
       </Tooltip>
@@ -410,7 +410,7 @@ function Shell() {
       className={"workspace" + (rail ? " compact" : "") + (mobile && drawer ? " drawer-open" : "")}
     >
       <aside id="console-sidebar" ref={aside} aria-label="侧边栏">
-        <TooltipProvider delay={120}>
+        <TooltipProvider delay={80}>
           <header className="brand">
             <img
               className="mark"
@@ -420,29 +420,46 @@ function Shell() {
               height={32}
             />
             <strong>{APP_CONFIG.title}</strong>
-            <button
-              type="button"
-              className="rail-toggle"
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              aria-controls="console-sidebar"
-              {...(mobile ? {} : { "aria-expanded": !compact })}
-              onClick={() => {
-                if (mobile) {
-                  setDrawer(false);
-                  return;
-                }
-                if (autoCompact) {
-                  setManualOverride({ value: !compact, assistantOpen, narrowDesktop });
-                  return;
-                }
-                writeCompact(!compact);
-                setUserCompact(!compact);
-                setManualOverride(null);
-              }}
-            >
-              <ToggleIcon size={16} />
-            </button>
+            {(() => {
+              const toggleBtn = (
+                <button
+                  type="button"
+                  className="rail-toggle"
+                  aria-label={toggleLabel}
+                  aria-controls="console-sidebar"
+                  {...(mobile ? { title: toggleLabel } : { "aria-expanded": !compact })}
+                  onClick={() => {
+                    if (mobile) {
+                      setDrawer(false);
+                      return;
+                    }
+                    if (autoCompact) {
+                      setManualOverride({ value: !compact, assistantOpen, narrowDesktop });
+                      return;
+                    }
+                    writeCompact(!compact);
+                    setUserCompact(!compact);
+                    setManualOverride(null);
+                  }}
+                >
+                  <ToggleIcon size={16} />
+                </button>
+              );
+              return mobile ? (
+                toggleBtn
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger render={toggleBtn} />
+                  <TooltipContent
+                    side={rail ? "right" : "bottom"}
+                    sideOffset={rail ? 10 : 6}
+                    className="whitespace-nowrap"
+                  >
+                    {toggleLabel}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })()}
           </header>
           <nav id="console-nav" ref={nav} aria-label="主导航">
             <span ref={navPill} className="nav-glide-pill" aria-hidden="true" hidden />
@@ -505,7 +522,7 @@ function Shell() {
               return rail ? (
                 <Tooltip>
                   <TooltipTrigger render={searchBtn} />
-                  <TooltipContent side="right" sideOffset={8}>
+                  <TooltipContent side="right" sideOffset={10} className="whitespace-nowrap">
                     {`搜索（${shortcut}）`}
                   </TooltipContent>
                 </Tooltip>
@@ -520,22 +537,36 @@ function Shell() {
         {/* EASM SidebarFooter user dropdown, built on Radix Popover. */}
         <div className="identity">
           <Popover open={menu} onOpenChange={setMenu}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                ref={userTrigger}
-                className="who"
-                title={me.data.name}
-                aria-label={`用户菜单：${me.data.name}，${roleLabel}`}
-              >
-                <i aria-hidden="true">{initial}</i>
-                <span className="who-text">
-                  <strong>{me.data.name}</strong>
-                  <small>{roleLabel}</small>
-                </span>
-                <ChevronUp size={14} className="who-chevron" aria-hidden="true" />
-              </button>
-            </PopoverTrigger>
+            {(() => {
+              const whoButton = (
+                <button
+                  type="button"
+                  ref={userTrigger}
+                  className="who"
+                  title={rail ? undefined : me.data.name}
+                  aria-label={`用户菜单：${me.data.name}，${roleLabel}`}
+                >
+                  <i aria-hidden="true">{initial}</i>
+                  <span className="who-text">
+                    <strong>{me.data.name}</strong>
+                    <small>{roleLabel}</small>
+                  </span>
+                  <ChevronUp size={14} className="who-chevron" aria-hidden="true" />
+                </button>
+              );
+              return rail ? (
+                <Tooltip disabled={menu}>
+                  <PopoverTrigger asChild>
+                    <TooltipTrigger render={whoButton} />
+                  </PopoverTrigger>
+                  <TooltipContent side="right" sideOffset={10} className="whitespace-nowrap">
+                    {`${me.data.name}（${roleLabel}）`}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <PopoverTrigger asChild>{whoButton}</PopoverTrigger>
+              );
+            })()}
             <PopoverContent
               ref={menuRef}
               side={mobile ? "top" : "right"}

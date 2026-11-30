@@ -185,7 +185,7 @@ export function SidebarAssistantTrigger({ compact }: { compact: boolean }) {
     return (
       <Tooltip>
         <TooltipTrigger render={buttonNode} />
-        <TooltipContent side="right" sideOffset={8}>
+        <TooltipContent side="right" sideOffset={10} className="whitespace-nowrap">
           {title}
         </TooltipContent>
       </Tooltip>

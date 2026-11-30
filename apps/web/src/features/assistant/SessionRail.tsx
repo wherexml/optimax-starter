@@ -1,4 +1,5 @@
 // Session rail adapted from Beautiful Pi Web SessionSidebar (4a308ed, MIT, see beautiful-pi/LICENSE).
+import { ClearableInput } from "@optimax-starter/ui/components/input-group";
 import {
   GitBranch,
   MoreHorizontal,
@@ -9,7 +10,6 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { relativeTime, type Session, scopeLabel, sessionSearchText, turnCount } from "./session";
@@ -227,26 +227,20 @@ export function SessionRail({
           <PanelLeftClose size={16} />
         </button>
       </div>
-      <label className="pi-session-search">
-        <Search size={14} aria-hidden="true" />
-        <input
+      <div className="pi-session-search-wrap">
+        <ClearableInput
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onClear={() => setQuery("")}
+          clearLabel="清除搜索"
           placeholder="搜索对话…"
           aria-label="搜索对话"
+          startIcon={<Search size={14} aria-hidden="true" />}
+          containerClassName="min-h-8"
+          className="h-8 text-[13px] [&::-webkit-search-cancel-button]:hidden"
         />
-        {query && (
-          <button
-            type="button"
-            className="pi-icon"
-            aria-label="清除搜索"
-            onClick={() => setQuery("")}
-          >
-            <X size={13} />
-          </button>
-        )}
-      </label>
+      </div>
       <div className="pi-session-list">
         {pinned.length > 0 && (
           <section aria-label="置顶对话">
@@ -254,8 +248,7 @@ export function SessionRail({
             {pinned.map(row)}
           </section>
         )}
-        <section aria-label="最近对话">
-          <h2 className="pi-rail-section">最近</h2>
+        <section aria-label="对话列表">
           {recent.map(row)}
           {!visible.length && <p className="pi-rail-empty">没有匹配的对话</p>}
         </section>

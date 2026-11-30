@@ -111,6 +111,18 @@
     padding: 0 24px 18px;
   }
 }
+@media (min-width: 900px) {
+  /* Full-screen desktop: the session rail becomes a docked left column, not a floating overlay. */
+  .starter-assistant-panel[data-wide] .pi-session-rail {
+    position: static;
+    flex: 0 0 248px;
+    width: auto;
+    box-shadow: none;
+  }
+  .starter-assistant-panel[data-wide] .pi-rail-backdrop {
+    display: none;
+  }
+}
 @media (max-width: 720px) {
   :root {
     --starter-assistant-width: 100vw;
@@ -324,30 +336,8 @@
   font-size: 13px;
   cursor: pointer;
 }
-.pi-session-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 8px;
-  border: 0.5px solid var(--hairline);
-  border-radius: 6px;
-  background: var(--card);
-  color: var(--muted-foreground);
-}
-.pi-session-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--foreground);
-  font: inherit;
-  font-size: 13px;
-  outline: none;
-}
-.pi-session-search input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-  appearance: none;
+.pi-session-search-wrap {
+  padding: 2px 0 2px;
 }
 .pi-session-list,
 .pi-source-list {
@@ -375,9 +365,15 @@
   align-items: center;
   border-radius: 6px;
 }
-.pi-session-row:hover,
-.pi-session-row[aria-current="true"] {
+.pi-session-row:hover {
   background: var(--muted);
+}
+.pi-session-row[aria-current="true"] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+.pi-session-row[aria-current="true"] .pi-session-title {
+  color: var(--accent-foreground);
 }
 .pi-session-row.is-editing input {
   width: 100%;
@@ -875,7 +871,13 @@
 }
 .pi-markdown ul,
 .pi-markdown ol {
-  padding-left: 20px;
+  padding-left: 24px;
+}
+.pi-markdown ul {
+  list-style: disc;
+}
+.pi-markdown ol {
+  list-style: decimal;
 }
 .pi-markdown h1,
 .pi-markdown h2,
@@ -1041,6 +1043,12 @@
 .pi-step[data-phase="error"] .pi-step-state {
   color: var(--destructive);
 }
+.pi-step[data-streaming="true"] {
+  border-top-color: color-mix(in srgb, var(--primary) 45%, var(--hairline));
+}
+.pi-step[data-streaming="true"] .pi-step-state {
+  color: var(--accent-foreground);
+}
 .pi-step-chevron {
   flex-shrink: 0;
 }
@@ -1195,6 +1203,87 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
+}
+.pi-quote-card {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--hairline);
+  border-left: 3px solid var(--primary);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+.pi-quote-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pi-quote-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pi-quote-clear {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.pi-quote-clear:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.pi-quote-markdown {
+  max-height: 148px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.pi-quote-markdown .pi-markdown {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.58;
+}
+.pi-quote-markdown .pi-markdown > :last-child {
+  margin-bottom: 0;
+}
+.pi-quote-markdown .pi-markdown strong {
+  color: var(--foreground);
+}
+.pi-quote-markdown .pi-markdown h1,
+.pi-quote-markdown .pi-markdown h2,
+.pi-quote-markdown .pi-markdown h3 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+.pi-msg-user-quote {
+  display: grid;
+  gap: 4px;
+  max-width: 88%;
+  padding: 8px 11px;
+  border: 0.5px solid var(--hairline);
+  border-left: 3px solid var(--primary);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+.pi-msg-user-quote-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pi-msg-user-quote .pi-quote-markdown {
+  max-height: 200px;
 }
 .pi-composer-toolbar {
   display: flex;
