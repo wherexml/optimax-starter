@@ -1,27 +1,36 @@
 # OptiMax Starter
 
-OptiMax Starter 是一个可直接运行的管理后台脚手架：带账户体系、概览、资产台账、操作日志和个人设置。完成本地配置初始化后，可用 Docker Compose 启动，新项目以它为起点，并继承 `AGENTS.md` 中的工程与界面规范。资产台账提供[可选的自然语言筛选](./apps/web/src/features/assets/README.md)，默认不启用；服务端可直连 OpenAI-compatible API，不依赖 Magpie 运行，移植代码的来源和许可见 [AI 模块](./apps/server/src/core/ai/README.md)。
+OptiMax Starter 是一个可直接运行的企业级管理后台脚手架：内置三层角色与持久化模块权限矩阵、注册表驱动的双视图概览、千级演示资产台账与 High-DPI Canvas2D 独立可视化详情页、全量网页端加密直配的可选 AI 智能助理、按需开启的飞书企业 OAuth 2.0 登录、后台任务与人机双源审计。完成本地配置初始化后，可用 Docker Compose 秒级热更新启动，新项目以它为起点，继承 `AGENTS.md` 工程与界面规范，并可通过 `bun run upgrade:starter` 持续三路合并同步上游底座。
 
-[使用此模板创建新项目](https://github.com/wherexml/optimax-starter/generate) · [新项目初始化流程](#从-github-template-初始化新项目)
+[使用此模板创建新项目](https://github.com/wherexml/optimax-starter/generate) | [新项目初始化流程](#从-github-template-初始化新项目) | [派生项目增量升级](./docs/UPGRADE.md)
 
 ![资产台账](docs/images/assets.png)
+
+## 近期更新亮点
+
+- **菜单栏内容自适应与全站容器查询栅格**：桌面侧栏宽度按品牌名与可见菜单内容在 `208px`–`264px` 区间弹性自适应（短菜单维持 `208px`，超长自动省略并按需弹出右侧即时 `Tooltip`），联动同步全屏智能助理左边界；打开智能助理或窄桌面（`< 1320px`）自动临时收起至 `64px` 图标轨并补全全量 `aria-label` 与右侧即时 `Tooltip`；主内容区统一迁移至 `.content` 容器查询（`.cq-cards-4` / `.cq-grid-3` / `.cq-split-12`），消除侧栏伸缩或展开抽屉时的卡片挤压。
+- **可选 AI 智能助理、全域实体检索与客户端 WebMCP**：内置 `@optimax-starter/agent` 运行时与右侧可拖拽/正文全屏助理抽屉，支持网页端 AES-256-GCM 加密直配模型（零环境变量门禁，含测试连接与清空配置）、`/` 快捷指令、`@` 业务实体实时检索、跨轮引用继承、正文 `AS-*` 实体跳转芯片、写操作人工确认卡与 `createAgent` / WebMCP 桥接；`Cmd/Ctrl+K` 同步直达业务实体详情页；支持 `--no-agent` 一键完整剥离。
+- **UI SDK `0.1.0-beta.17` 底座收敛**：彻底移除 `@base-ui/react`，基于 `@ui-sdk/react` / `@ui-sdk/core` 统一封装 `tooltip`、`dropdown-menu`、`segmented-control`、`switch`、`slider`、`resizable`、`alert-dialog`、`command`、`trigger-menu` 与 `data-agent-confirm` 人工确认门禁。
+- **千级示例资产与 Canvas2D 超大图详情页**：幂等预置 1,000 条多业务域资产，新增台账顶部结构分析面板与 `/assets/$assetId` 独立可视化详情页（2400 x 1600 High-DPI Canvas2D 全域超大图、聚光灯子图、5 层关联泳道与队列上下条审阅）。
+- **认证与系统治理增强**：登录会话默认 7 天（168 小时，可在 `/system?tab=settings` 1–2,160 小时直接输入配置）并启用活跃请求 5 分钟滑动顺延；新增 419 项可搜索 IANA 时区与右上角统一「应用」（`Cmd/Ctrl+S`）；新增按需开启的飞书企业 OAuth 2.0 + PKCE S256 登录 Skill；登录页原生适配浏览器密码管理器（`PasswordCredential` + SPA 同文档无刷新跳转）。
+- **脚手架工程闭环**：新增派生项目三路合并增量升级器 `scripts/upgrade-starter.mjs`、`gen:module` 支持 `--detail drawer|page` 与 `--code-prefix` Agent 工具模板，CI 接入 Playwright 无头 Chromium 冒烟门禁 `scripts/e2e/ci-web-smoke.mjs`。
 
 ## 功能与页面
 
 | 路由 | 页面 | 可访问角色 | 说明 |
 | --- | --- | --- | --- |
-| `/login` | 登录 | 匿名 | 用户名 + 密码，服务端数据库 Session（HttpOnly、SameSite=Strict Cookie） |
-| `/` | 概览 | 全部（`workbench:read`） | 注册表驱动的 Bento 双视图（业务总览 / 治理与审计），内置 KPI 卡、趋势面积/柱状图、来源环形图与多维排行；按权限按需请求并随 `--no-example` / `gen:module` 自动适配，见 [概览文档](./apps/web/src/features/dashboard/README.md) |
-| `/assets` | 资产台账 | 成员只读，管理员与超管可写 | 服务端分页与排序；顶部筛选联动结构概览；动态筛选（状态/业务域/责任团队多选、包含/等于）、多行批量操作、独立可视化详情页 `/assets/$assetId`（含 High-DPI Canvas2D 全域超大图、5 层泳道、4 张 KPI、团队与域分布图、附件上传/下载/删除与审计记录）、CSV 批量导入（模板、预览校验、重名策略）、当前页 CSV 导出与「异步导出全部」，以及可选自然语言筛选 |
-| `/accounts` | 账户管理 | 管理员、超级管理员 | 新增、编辑资料、重置密码、强制下线、启停；管理员提权与高权限账户维护仅限超级管理员 |
-| `/permissions` | 系统权限 | 超级管理员 | 「模块 × 角色（查看 / 操作）」双按钮权限矩阵、自动联动与二次点击恢复默认 |
-| `/system` | 系统配置 | 管理员只读，超级管理员可维护 | 顶部 `PageTabs`：`运行状态`（服务、数据库延迟、活跃会话与当前会话有效期探针；服务端保留 `PATCH /console/system/ai-circuit` 接口兼容）、`基础配置`（双栏系统时区与直接输入登录保持时长、全量网页端 AI 模型加密配置，右上角统一「应用」提交）与 `后台任务`（`FilterBar` 动态筛选、进度、结果下载、重试/取消、清理过期数据，`jobs:read` 可见） |
-| `/audit` | 操作日志 | 管理员、超级管理员 | 按操作来源（`人工 / Agent / 系统`）、操作类型、操作人、日期筛选，服务端分页并跟随系统时区；行详情抽屉与当前页 CSV 导出 |
+| `/login` | 登录 | 匿名 | 用户名 + 密码（`PasswordCredential` 原生密码管理器适配 + SPA 无刷新跳转）、7 天可配滑动续期服务端数据库 Session（HttpOnly、SameSite=Strict Cookie），以及可选标准 OIDC 与按需开启的飞书企业 OAuth 2.0 + PKCE |
+| `/` | 概览 | 全部（`workbench:read`） | 注册表驱动的 Bento 双视图（业务总览 / 治理与审计），内置 KPI 卡（`.cq-cards-4` 容器查询响应）、趋势面积/柱状图、来源环形图与多维排行；按权限按需请求并随 `--no-example` / `gen:module` 自动适配，见 [概览文档](./apps/web/src/features/dashboard/README.md) |
+| `/assets` | 资产台账 | 成员只读，管理员与超管可写 | 服务端分页与排序；顶部筛选联动结构概览（`.cq-grid-3` 容器查询）；动态筛选（编号/名称/状态/业务域/责任团队多选、包含/等于）、多行批量操作、独立可视化详情页 `/assets/$assetId`（含 High-DPI Canvas2D 全域超大图、5 层泳道、4 张 KPI、团队与域分布图、附件上传/下载/删除与审计记录）、CSV 批量导入（模板、预览校验、重名策略）、纯图标导出菜单（当前页 CSV / 异步导出全部）以及右上角「问助理」入口 |
+| `/accounts` | 账户管理 | 管理员、超级管理员 | 新增、编辑资料、重置密码、生成激活链接、强制下线、启停；列表行收敛核心动作，完整操作与上下条切换集中在详情抽屉；管理员提权与高权限账户维护仅限超级管理员 |
+| `/permissions` | 系统权限 | 超级管理员 | 「模块 × 角色（查看 / 操作）」紧凑双按钮权限矩阵、自动联动、锁定项即时 `Tooltip` 与二次点击恢复默认 |
+| `/system` | 系统配置 | 管理员只读，超级管理员可维护 | 顶部 `PageTabs`：`运行状态`（服务、数据库延迟、活跃会话与当前会话有效期探针；服务端保留 `PATCH /console/system/ai-circuit` 兼容）、`基础配置`（等高双栏 419 项可搜索系统时区与直接输入登录保持时长、全量网页端 AES-256-GCM 加密 AI 模型配置及测试/清空，右上角统一「应用」提交）与 `后台任务`（`FilterBar` 动态筛选、进度、结果下载、重试/取消、清理过期数据，`jobs:read` 可见） |
+| `/audit` | 操作日志 | 管理员、超级管理员 | 按操作来源（`人工 / Agent / 系统`）、操作类型、操作人、日期筛选，服务端分页并跟随系统时区；详情抽屉支持上下条切换与当前页 CSV 导出 |
 | `/settings` | 个人设置 | 全部已登录账户 | 修改显示名称、邮箱、公司；切换外观主题（浅色/深色/跟随系统，防闪烁持久化）；查看与下线本人在线会话；创建/撤销个人 API 密钥（Bearer，权限为角色 ∩ 所选范围，明文仅显示一次）；修改密码撤销全部会话 |
 
 Demo 入口：[/demo/forms?dialog=create](http://127.0.0.1:38140/demo/forms?dialog=create)（三段式复杂表单弹窗、全套共享输入控件与右下角全局通知，详见 [表单弹窗 Demo](./apps/web/src/features/forms-demo/README.md)），登录账户均可访问。
 
-系统内置超级管理员（`super_admin`）、管理员（`admin`）和成员（`member`）三层角色及持久化模块权限矩阵。所有读写与 Agent 接口均在服务端按实时有效权限裁决，前端菜单隐藏与无权限路由回跳仅用于展示体验。侧栏遵循最多二级规范，支持折叠和移动端抽屉，Cmd/Ctrl+K 打开快速导航。
+系统内置超级管理员（`super_admin`）、管理员（`admin`）和成员（`member`）三层角色及持久化模块权限矩阵。所有读写与 Agent 接口均在服务端按实时有效权限裁决，前端菜单隐藏与无权限路由回跳仅用于展示体验。侧栏遵循最多二级规范，桌面展开态随内容在 `208px`–`264px` 自适应并支持截断即时 `Tooltip`，打开智能助理或窄视口自动收起为 `64px` 图标轨（保留全量 `aria-label` 与右侧即时 `Tooltip`），移动端自动切换为抽屉；`Cmd/Ctrl+K` 打开快速导航支持页面与业务实体直达，右侧可选 AI 智能助理支持 `/` 指令、`@` 实体提及与流式工具协作（详见 [前端助理文档](./apps/web/src/features/assistant/README.md)）。
 
 ![折叠侧栏](docs/images/sidebar-compact.png)
 
@@ -71,7 +80,7 @@ bun run setup        # 或 node scripts/setup-server.mjs；只监听 127.0.0.1�
 
 - 两个端口都只绑定在 `127.0.0.1`；数据库不对主机开放。
 - 浏览器只访问同源的 `/console`。API 会校验非 GET 请求的 `Origin` 和 JSON `Content-Type`。
-- api 容器每次启动时先执行 `bun run db:push` 同步 schema，再用 Node 启动 API；配置了 `restart: unless-stopped` 和健康检查（`GET /` 返回 `OK`）。为什么不用 Bun 运行 API，见 [RUNTIME.md](./RUNTIME.md)。
+- api 容器每次启动时先执行 `bun run db:push` 同步 schema，再用 Node 启动 API；配置了 `restart: unless-stopped` 和健康检查（`GET /healthz` 返回 OK）。为什么不用 Bun 运行 API，见 [RUNTIME.md](./RUNTIME.md)。
 
 ### 环境变量
 
@@ -118,29 +127,31 @@ bun run gen:module agreements --label 合同台账 --fields "code:string:合同�
 ```text
 apps/
   web/src/config/        app-config.ts（品牌、本地存储前缀、侧栏与 Cmd+K 统一导航注册表）
-  web/src/routes/        路由、鉴权跳转、URL 搜索参数
-  web/src/features/      auth · dashboard · assets · accounts · permissions · system · audit · settings · navigation · filters
-  web/src/components/    crud（ResourceTableSlot、ConfirmDialog）、table（DataTable）、filters（FilterBar）、ui（PageTabs、图表原语、共享弹窗/输入/右下角通知）
-  server/src/core/       config · guards（咨询锁与 RBAC）· permissions · system-settings · audit · ai · seed
-  server/src/modules/    auth · accounts · system · audit · assets（含服务端分页与 CRUD 示例）
+  web/src/routes/        路由、鉴权跳转、URL 搜索参数与侧栏自适应外壳（__root.tsx）
+  web/src/features/      auth、dashboard、assets、accounts、permissions、system、audit、settings、assistant、navigation（含 sidebar-layout.ts / entity-search.ts）、filters、forms-demo、refresh
+  web/src/components/    crud（ResourceTableSlot、ConfirmDialog）、table（DataTable）、filters（FilterBar）、ui（PageTabs、图表原语、共享弹窗/输入/滑块/可调分栏/右下角通知）
+  server/src/core/       config、guards（咨询锁与 RBAC）、permissions、system-settings、audit、feishu、oidc、ai、seed
+  server/src/agent/      可选 AI 智能助理路由、AES-256-GCM 模型密钥加密存储、审批签章与工具注册表
+  server/src/modules/    auth、accounts、system、audit、assets（含服务端分页、拓扑构图与 CRUD 示例）
 packages/
   agent/src/             可选 AI 智能助理运行时（模型网关、队列、流式对话），--no-agent 可整体移除
-  api/src/               contracts.ts · permissions.ts · system.ts · asset-agent.ts（前后端共享 Zod 契约与权限矩阵）
-  db/src/schema/         console.ts：账户、会话、资产、角色权限矩阵、系统配置、操作日志
-scripts/                 setup-server.mjs（本地向导）、bootstrap-project.sh、init-local.sh、gen-module.mjs、check-migrations.mjs、doctor.mjs、lib/strip-example.mjs、ci-scope.mjs、deploy-production.sh、verify-*.py
+  api/src/               contracts.ts、permissions.ts、system.ts、agent.ts、asset-agent.ts（前后端共享 Zod 契约与权限矩阵）
+  db/src/schema/         console.ts：账户、会话、资产、角色权限矩阵、系统配置、操作日志、附件、后台任务与个人密钥
+  ui/src/                基于 @ui-sdk/react 0.1.0-beta.17 与 Radix 封装的共享无障碍组件与图表原语
+scripts/                 setup-server.mjs（本地向导）、bootstrap-project.sh、init-local.sh、gen-module.mjs、upgrade-starter.mjs、check-migrations.mjs、doctor.mjs、lib/strip-{example,agent}.mjs、ci-scope.mjs、deploy-production.sh、e2e/ci-web-smoke.mjs、verify-*.py
 docs/                    onboarding.html（初始化工作台，可 file:// 离线打开）、UPGRADE.md
-.github/workflows/       ci.yml · deploy-production.yml
+.github/workflows/       ci.yml、deploy-production.yml
 compose.yaml             本地开发基础栈（配合 compose.override.yaml 热更新）
 compose.prod.yaml        生产容器编排（配合 Dockerfile.prod 多阶段非 root 构建）
 ```
 
 ## 开发指引
 
-- 页面代码写在 `apps/web/src/features/<模块>/`；`routes/` 只负责路由、鉴权和 `validateSearch`；新增菜单只需在 `apps/web/src/config/app-config.ts` 的 `NAV_REGISTRY` 注册一处，侧栏、抽屉和 `Cmd+K` 快速导航自动同步。
-- 标准列表与台账页优先使用 `components/crud/ResourceTableSlot`（组合 `PageHeader`、权限拒绝态、`FilterBar`、`DataTable`、骨架刷新与分页，支持多选批量操作栏、`DetailDrawer` 轻抽屉或独立分析详情页与 `@/lib/csv` 安全导出），顶层平级页签复用 `components/ui/page-tabs.tsx`（`PageTabs`）；也可以直接运行 `bun run gen:module <slug> --label <中文名> [--fields "..."] [--detail drawer|page]` 生成全栈骨架（`>6` 项枚举自动用 `Combobox`，`≥3` 项枚举筛选自动启用 `MultiSelect`，`date` 自动生成起止区间筛选，并同步注册工作台卡片）。多选（`multi`）和“包含/等于”（`operatorKey`）约定见 [FILTERS.md](./FILTERS.md)。
-- 资产台账默认展示客户端筛选与管理员新增/编辑/删除闭环，后端同时提供 `/console/assets/page` 服务端分页 + 动态筛选参考实现。
+- 页面代码写在 `apps/web/src/features/<模块>/`；`routes/` 只负责路由、鉴权和 `validateSearch`；新增菜单只需在 `apps/web/src/config/app-config.ts` 的 `NAV_REGISTRY` 注册一处，侧栏、抽屉和 `Cmd+K` 快速导航自动同步，并在 [entity-search.ts](./apps/web/src/features/navigation/entity-search.ts) 接入业务实体直达检索。
+- 标准列表与台账页优先使用 `components/crud/ResourceTableSlot`（组合 `PageHeader`、权限拒绝态、`FilterBar`、`DataTable`、骨架刷新与分页，支持多选批量操作栏、`DetailDrawer` 轻抽屉或独立分析详情页与 `@/lib/csv` 安全导出），顶层平级页签复用 `components/ui/page-tabs.tsx`（`PageTabs`）；也可以直接运行 `bun run gen:module <slug> --label <中文名> [--fields "..."] [--detail drawer|page] [--code-prefix PREFIX]` 生成全栈骨架、概览卡片与服务端 Agent 读写工具（`>6` 项枚举自动用 `Combobox`，`≥3` 项枚举筛选自动启用 `MultiSelect`，`date` 自动生成起止区间筛选）。多选（`multi`）和“包含/等于”（`operatorKey`）约定见 [FILTERS.md](./FILTERS.md)。
+- 资产台账默认对接 `/console/assets/page` 服务端分页与动态多选筛选、`/console/assets/summary` 顶部联动概览，以及 `/assets/$assetId` 独立分析详情页与 `/console/assets/topology` 全域架构超大图，可作为新业务模块的完整参考实现。
 - 新增后端接口按业务域放在 `apps/server/src/modules/<模块>.ts` 并挂载到 `console.ts`；前后端输入输出 Schema 统一放在 `packages/api/`。管理员写操作必须在同一事务中调用 `audit()` / `auditResource()` 写入 `console_audit`，日志里不得包含密码、哈希、Cookie 或令牌。详见 [AUTH.md](./AUTH.md)。
-- 界面规范：侧栏自上而下依次为品牌区（折叠按钮在 Logo 右侧）→ 主导航（最多二级）→ 搜索 → 用户信息与菜单；内容区不设空顶栏；不使用绿色或紫色主题。这是强制基线，见 [AGENTS.md](./AGENTS.md) 和 [FRONTEND.md](./FRONTEND.md)。
+- 界面规范：侧栏自上而下依次为品牌区（折叠按钮在 Logo 右侧）→ 主导航（最多二级）→ 搜索与可选智能助理 → 用户信息与菜单；展开宽度在 `208px`–`264px` 区间按内容自适应，正文栅格优先使用 `.content` 容器查询（`.cq-cards-4` / `.cq-grid-3` / `.cq-split-12`）；内容区不设空顶栏；不使用绿色或紫色主题。这是强制基线，见 [AGENTS.md](./AGENTS.md)、[DESIGN.md](./DESIGN.md) 和 [FRONTEND.md](./FRONTEND.md)。
 
 ## 项目内技能
 
@@ -222,7 +233,7 @@ docker volume inspect my-console-preview_data --format '{{ index .Labels "com.do
 
 - **生产镜像与同源托管**：`Dockerfile.prod` 执行多阶段构建并以非 root `node` 用户运行，单容器同源托管 `apps/web/dist` 静态产物与 `/console` API；`compose.prod.yaml` 默认强制 `STARTER_SEED_DEMO=false`、`VITE_ENABLE_DEMOS=false`，并在存在 `packages/db/src/migrations/*.sql` 时优先执行版本化迁移 `db:migrate:deploy`。
 - **安全预检与部署回滚入口**：`./scripts/deploy-production.sh` 提供 `--check`（拦截弱密码、默认 Cookie 名与演示种子）、`--deploy <sha>`（在线库备份 → 镜像构建 → 激活 → `/healthz` 与 SPA 冒烟 → 写入 `accepted-sha`）与 `--rollback [<sha>]`。
-- **GitHub Actions 门禁**：`.github/workflows/ci.yml` 包含 `ci-scope` 变更分类、PR 并发取消、静态与构建检查及真实 PostgreSQL 17 容器 HTTP/事务回滚 E2E；`.github/workflows/deploy-production.yml` 默认受仓库变量 `ENABLE_PRODUCTION_CD=true` 保护（未配置自托管 `[self-hosted, deploy-prod]` runner 时自动安全跳过，不会排队卡死）。
+- **GitHub Actions 门禁**：`.github/workflows/ci.yml` 包含 `ci-scope` 变更分类、PR 并发取消、静态与构建检查、`gen:module`（含 `--detail page` 与 `--code-prefix`）干跑、真实 PostgreSQL 17 容器 HTTP/事务回滚 E2E、Playwright 无头 Chromium 冒烟门禁（`scripts/e2e/ci-web-smoke.mjs`）及隔离模型客户端 `ai-client-e2e`；`.github/workflows/deploy-production.yml` 默认受仓库变量 `ENABLE_PRODUCTION_CD=true` 保护（未配置自托管 `[self-hosted, deploy-prod]` runner 时自动安全跳过，不会排队卡死）。
 - **业务项目仍需按需评估**：当前内置三层 RBAC（`super_admin` / `admin` / `member`）与模块级「查看 / 操作」权限矩阵，已内置可选标准 OIDC 与飞书企业 OAuth（默认关闭，见 [AUTH.md](./AUTH.md) 与 [feishu-auth](./.agents/skills/feishu-auth/SKILL.md)）；多租户组织隔离及更严格密码策略按具体产品需求补齐。
 
 ## 文档导航

@@ -112,7 +112,7 @@ th button:focus-visible {
   position: sticky;
   top: 0;
   height: 100dvh;
-  width: 208px;
+  width: var(--sidebar-expanded-width, 208px);
   flex: none;
   display: flex;
   flex-direction: column;
@@ -155,11 +155,14 @@ th button:focus-visible {
 aside nav {
   position: relative;
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 10px 8px;
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .nav-glide-pill {
   position: absolute;
@@ -180,6 +183,7 @@ aside nav {
 aside nav a {
   position: relative;
   z-index: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -194,6 +198,11 @@ aside nav a {
   transition:
     background-color 150ms var(--ease),
     color 150ms var(--ease);
+}
+aside nav a > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 aside nav a svg {
   flex: none;
@@ -253,14 +262,17 @@ aside nav a:active {
   gap: 2px;
 }
 .nav-group-title {
-  display: flex;
-  align-items: center;
+  display: block;
+  min-width: 0;
   height: 24px;
   padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: color-mix(in srgb, var(--muted-foreground) 72%, var(--background));
   font-size: 12px;
   font-weight: 500;
-  line-height: 16px;
+  line-height: 24px;
   letter-spacing: 0.02em;
 }
 .nav-children {
@@ -307,6 +319,9 @@ aside nav a:active {
   font-weight: 600;
 }
 .who-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   line-height: 16px;
   color: var(--muted-foreground);
@@ -818,6 +833,7 @@ aside nav a:active {
 }
 .nav-search {
   width: 100%;
+  min-width: 0;
   height: 32px;
   display: flex;
   align-items: center;
@@ -833,6 +849,11 @@ aside nav a:active {
   transition:
     color 150ms var(--ease),
     border-color 150ms var(--ease);
+}
+.nav-search > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .nav-search:hover {
   color: var(--foreground);
@@ -1329,7 +1350,7 @@ a.domain-pending:hover {
   font-weight: 400;
   line-height: 18px;
 }
-@media (max-width: 1100px) {
+@container main-content (max-width: 959px) {
   .feature-grid[data-count="4"] {
     --feature-cols: 2;
   }
@@ -1358,7 +1379,7 @@ a.domain-pending:hover {
   background: color-mix(in srgb, var(--muted) 45%, var(--card));
   border-color: color-mix(in srgb, var(--foreground) 20%, var(--hairline));
 }
-@media (max-width: 1100px) {
+@container main-content (max-width: 959px) {
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1587,6 +1608,21 @@ a.domain-pending:hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
   min-width: 0;
+}
+.cq-cards-4 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+@container main-content (min-width: 520px) {
+  .cq-cards-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container main-content (min-width: 960px) {
+  .cq-cards-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 @container main-content (min-width: 600px) {
   .cq-side-stack,

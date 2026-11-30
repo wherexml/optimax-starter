@@ -383,7 +383,7 @@ function StandaloneControlsShowcase({
       <div className="panel-head">
         <h2>共享输入控件速查（@optimax-starter/ui）</h2>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="cq-grid-3 gap-4">
         <FieldLayout>
           <FieldLabelRow>
             <Label htmlFor="showcase-clearable" required>

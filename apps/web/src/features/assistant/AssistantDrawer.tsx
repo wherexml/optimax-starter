@@ -1,3 +1,4 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "@optimax-starter/ui/components/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { X } from "lucide-react";
@@ -163,12 +164,12 @@ export function SidebarAssistantTrigger({ compact }: { compact: boolean }) {
   const { visible, hint } = useAssistantAvailability();
   if (!visible) return null;
   const title = hint ? `智能助理（${hint}）` : "智能助理";
-  return (
+  const buttonNode = (
     <button
       type="button"
       className="nav-search nav-assistant"
       aria-label={title}
-      title={title}
+      title={compact ? undefined : title}
       aria-expanded={dock.open}
       aria-controls={PANEL_ID}
       data-compact={compact || undefined}
@@ -179,6 +180,19 @@ export function SidebarAssistantTrigger({ compact }: { compact: boolean }) {
       {hint && <small className="nav-assistant-hint">{hint}</small>}
     </button>
   );
+
+  if (compact) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={buttonNode} />
+        <TooltipContent side="right" sideOffset={8}>
+          {title}
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return buttonNode;
 }
 
 /** Renders the drawer (portal). Optional children are passed through for wrapper-style mounting. */

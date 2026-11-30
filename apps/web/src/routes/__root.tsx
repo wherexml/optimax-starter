@@ -1,3 +1,9 @@
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@optimax-starter/ui/components/tooltip";
 import { useQueryClient } from "@tanstack/react-query";
 import { createRootRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -33,6 +39,7 @@ import {
 } from "@/config/app-config";
 import { getRoleLabel, hasPermission, useAccount } from "@/features/auth/session";
 import { QuickNav } from "@/features/navigation/QuickNav";
+import { computeSidebarExpandedWidth } from "@/features/navigation/sidebar-layout";
 import { useSidebarGlide } from "@/features/navigation/useSidebarGlide";
 import { WorkspaceRefresh } from "@/features/refresh/WorkspaceRefresh";
 import { request } from "../console-client";
@@ -166,6 +173,23 @@ function SidebarLeaf({
   const Icon = compact && item.collapsedIcon ? item.collapsedIcon : item.icon;
   const collapsedTitle =
     item.collapsedLabel ?? (groupLabel ? `${groupLabel} ${item.label}` : item.label);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const [truncated, setTruncated] = useState(false);
+
+  useEffect(() => {
+    if (compact) {
+      setTruncated(false);
+      return;
+    }
+    const el = labelRef.current;
+    if (!el) return;
+    const sync = () => setTruncated(el.scrollWidth > el.clientWidth + 1);
+    sync();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(sync) : null;
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, [compact, item.label]);
+
   const linkProps = item.defaultSearch
     ? {
         search: item.defaultSearch as never,
@@ -175,18 +199,35 @@ function SidebarLeaf({
       ? { activeOptions: { exact: true } }
       : {};
 
-  return (
+  const linkNode = (
     <Link
       to={item.to}
       {...linkProps}
       onClick={onNavigate}
-      title={compact && groupLabel ? collapsedTitle : item.label}
-      aria-label={compact && groupLabel ? collapsedTitle : undefined}
+      onPointerEnter={() => {
+        if (!compact && labelRef.current) {
+          setTruncated(labelRef.current.scrollWidth > labelRef.current.clientWidth + 1);
+        }
+      }}
+      aria-label={compact ? collapsedTitle : undefined}
     >
       <Icon size={compact ? 18 : 16} aria-hidden="true" />
-      {!(compact && groupLabel) && <span>{item.label}</span>}
+      {!compact && <span ref={labelRef}>{item.label}</span>}
     </Link>
   );
+
+  if (compact || truncated) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={linkNode} />
+        <TooltipContent side="right" sideOffset={8}>
+          {compact ? collapsedTitle : item.label}
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return linkNode;
 }
 
 function Shell() {
@@ -275,6 +316,53 @@ function Shell() {
   const rail = compact && !mobile;
   useSidebarGlide(nav, navPill, path, rail, ready);
 
+  const sidebarNodes = me.data ? getSidebarNodes(me.data) : [];
+  const roleLabel = me.data ? getRoleLabel(me.data.role) : "";
+  const sidebarContentKey = me.data
+    ? [
+        APP_CONFIG.title,
+        me.data.name,
+        roleLabel,
+        ...sidebarNodes.flatMap((n) =>
+          n.kind === "item" ? [n.label] : [n.label, ...n.children.map((c) => c.label)],
+        ),
+      ].join("|")
+    : "";
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!me.data) return;
+    const nodes = getSidebarNodes(me.data);
+    const navLabels: string[] = [];
+    const groupLabels: string[] = [];
+    for (const node of nodes) {
+      if (node.kind === "item") navLabels.push(node.label);
+      else {
+        groupLabels.push(node.label);
+        for (const child of node.children) navLabels.push(child.label);
+      }
+    }
+    const input = {
+      brandTitle: APP_CONFIG.title,
+      navLabels,
+      groupLabels,
+      userName: me.data.name,
+      roleLabel: getRoleLabel(me.data.role),
+    };
+    const applyWidth = () => {
+      root.style.setProperty("--sidebar-expanded-width", `${computeSidebarExpandedWidth(input)}px`);
+    };
+    applyWidth();
+    let cancelled = false;
+    void document.fonts?.ready?.then(() => {
+      if (!cancelled) applyWidth();
+    });
+    return () => {
+      cancelled = true;
+      root.style.removeProperty("--sidebar-expanded-width");
+    };
+  }, [me.data, sidebarContentKey]);
+
   if (!me.data)
     return me.isError ? (
       <main className="boot">
@@ -297,9 +385,7 @@ function Shell() {
       </main>
     );
   const canViewAccounts = hasPermission(me.data, "accounts:read");
-  const roleLabel = getRoleLabel(me.data.role);
   const initial = me.data.name.slice(0, 1);
-  const sidebarNodes = getSidebarNodes(me.data);
   const toggleLabel = mobile ? "关闭菜单" : compact ? "展开菜单" : "折叠菜单";
   const ToggleIcon = mobile ? X : compact ? PanelLeftOpen : PanelLeftClose;
   // When a menu item navigates or opens a dialog, focus does not return to the trigger, so it cannot land in a hidden sidebar or behind the dialog.
@@ -324,95 +410,113 @@ function Shell() {
       className={"workspace" + (rail ? " compact" : "") + (mobile && drawer ? " drawer-open" : "")}
     >
       <aside id="console-sidebar" ref={aside} aria-label="侧边栏">
-        <header className="brand">
-          <img
-            className="mark"
-            src={APP_CONFIG.logoSrc}
-            alt={`${APP_CONFIG.title} Logo`}
-            width={32}
-            height={32}
-          />
-          <strong>{APP_CONFIG.title}</strong>
-          <button
-            type="button"
-            className="rail-toggle"
-            aria-label={toggleLabel}
-            title={toggleLabel}
-            aria-controls="console-sidebar"
-            {...(mobile ? {} : { "aria-expanded": !compact })}
-            onClick={() => {
-              if (mobile) {
-                setDrawer(false);
-                return;
+        <TooltipProvider delay={120}>
+          <header className="brand">
+            <img
+              className="mark"
+              src={APP_CONFIG.logoSrc}
+              alt={`${APP_CONFIG.title} Logo`}
+              width={32}
+              height={32}
+            />
+            <strong>{APP_CONFIG.title}</strong>
+            <button
+              type="button"
+              className="rail-toggle"
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              aria-controls="console-sidebar"
+              {...(mobile ? {} : { "aria-expanded": !compact })}
+              onClick={() => {
+                if (mobile) {
+                  setDrawer(false);
+                  return;
+                }
+                if (autoCompact) {
+                  setManualOverride({ value: !compact, assistantOpen, narrowDesktop });
+                  return;
+                }
+                writeCompact(!compact);
+                setUserCompact(!compact);
+                setManualOverride(null);
+              }}
+            >
+              <ToggleIcon size={16} />
+            </button>
+          </header>
+          <nav id="console-nav" ref={nav} aria-label="主导航">
+            <span ref={navPill} className="nav-glide-pill" aria-hidden="true" hidden />
+            {sidebarNodes.map((node) => {
+              if (node.kind === "item") {
+                return <SidebarLeaf key={node.to} item={node} compact={rail} />;
               }
-              if (autoCompact) {
-                setManualOverride({ value: !compact, assistantOpen, narrowDesktop });
-                return;
+              if (rail) {
+                return (
+                  <Fragment key={node.label}>
+                    {node.children.map((child) => (
+                      <SidebarLeaf
+                        key={child.to}
+                        item={child}
+                        groupLabel={node.label}
+                        compact
+                        onNavigate={() => setDrawer(false)}
+                      />
+                    ))}
+                  </Fragment>
+                );
               }
-              writeCompact(!compact);
-              setUserCompact(!compact);
-              setManualOverride(null);
-            }}
-          >
-            <ToggleIcon size={16} />
-          </button>
-        </header>
-        <nav id="console-nav" ref={nav} aria-label="主导航">
-          <span ref={navPill} className="nav-glide-pill" aria-hidden="true" hidden />
-          {sidebarNodes.map((node) => {
-            if (node.kind === "item") {
-              return <SidebarLeaf key={node.to} item={node} compact={rail} />;
-            }
-            if (rail) {
               return (
-                <Fragment key={node.label}>
-                  {node.children.map((child) => (
-                    <SidebarLeaf
-                      key={child.to}
-                      item={child}
-                      groupLabel={node.label}
-                      compact
-                      onNavigate={() => setDrawer(false)}
-                    />
-                  ))}
-                </Fragment>
-              );
-            }
-            return (
-              <div key={node.label} className="nav-group">
-                <div className="nav-group-title">{node.label}</div>
-                <div className="nav-children">
-                  {node.children.map((child) => (
-                    <SidebarLeaf
-                      key={child.to}
-                      item={child}
-                      groupLabel={node.label}
-                      compact={false}
-                      onNavigate={() => setDrawer(false)}
-                    />
-                  ))}
+                <div key={node.label} className="nav-group">
+                  <div className="nav-group-title" title={node.label}>
+                    {node.label}
+                  </div>
+                  <div className="nav-children">
+                    {node.children.map((child) => (
+                      <SidebarLeaf
+                        key={child.to}
+                        item={child}
+                        groupLabel={node.label}
+                        compact={false}
+                        onNavigate={() => setDrawer(false)}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </nav>
-        <div className="nav-tools">
-          <button
-            type="button"
-            className="nav-search"
-            aria-label="搜索页面"
-            title="搜索页面"
-            aria-keyshortcuts="Meta+K Control+K"
-            onClick={() => setQuick(true)}
-          >
-            <Search size={15} aria-hidden="true" />
-            <span>搜索</span>
-            <kbd aria-hidden="true">{MAC ? "⌘K" : "Ctrl K"}</kbd>
-          </button>
-          {/* @starter:agent-start */}
-          <SidebarAssistantTrigger compact={rail} />
-          {/* @starter:agent-end */}
-        </div>
+              );
+            })}
+          </nav>
+          <div className="nav-tools">
+            {(() => {
+              const shortcut = MAC ? "⌘K" : "Ctrl K";
+              const searchBtn = (
+                <button
+                  type="button"
+                  className="nav-search"
+                  aria-label="搜索页面"
+                  title={rail ? undefined : "搜索页面"}
+                  aria-keyshortcuts="Meta+K Control+K"
+                  onClick={() => setQuick(true)}
+                >
+                  <Search size={15} aria-hidden="true" />
+                  <span>搜索</span>
+                  <kbd aria-hidden="true">{shortcut}</kbd>
+                </button>
+              );
+              return rail ? (
+                <Tooltip>
+                  <TooltipTrigger render={searchBtn} />
+                  <TooltipContent side="right" sideOffset={8}>
+                    {`搜索（${shortcut}）`}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                searchBtn
+              );
+            })()}
+            {/* @starter:agent-start */}
+            <SidebarAssistantTrigger compact={rail} />
+            {/* @starter:agent-end */}
+          </div>
         {/* EASM SidebarFooter user dropdown, built on Radix Popover. */}
         <div className="identity">
           <Popover open={menu} onOpenChange={setMenu}>
@@ -487,6 +591,7 @@ function Shell() {
             </PopoverContent>
           </Popover>
         </div>
+        </TooltipProvider>
       </aside>
       {mobile && drawer && (
         <div className="scrim" aria-hidden="true" onClick={() => setDrawer(false)} />

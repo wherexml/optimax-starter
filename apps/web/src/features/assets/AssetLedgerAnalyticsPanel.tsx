@@ -102,7 +102,7 @@ export function AssetLedgerAnalyticsPanel({
       </div>
 
       {!collapsed && (
-        <div className="mt-3 grid grid-cols-1 gap-3 border-t-[0.5px] border-border pt-3 lg:grid-cols-3">
+        <div className="cq-grid-3 mt-3 gap-3 border-t-[0.5px] border-border pt-3">
           <div className="flex min-w-0 flex-col justify-between gap-2.5 rounded-lg border-[0.5px] border-border bg-background/50 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">登记进度分布</span>

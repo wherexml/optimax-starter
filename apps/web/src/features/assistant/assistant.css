@@ -5,7 +5,7 @@
  */
 :root {
   --starter-assistant-width: min(var(--starter-assistant-preferred, 440px), 100vw);
-  --starter-sidebar-offset: 208px;
+  --starter-sidebar-offset: var(--sidebar-expanded-width, 208px);
 }
 :root:has(.workspace.compact) {
   --starter-sidebar-offset: 64px;
@@ -21,6 +21,7 @@
   border-color: transparent;
 }
 .nav-assistant-hint {
+  flex: none;
   margin-left: auto;
   font-size: 11px;
   color: var(--warning-foreground);

@@ -6,7 +6,7 @@
 
 1. **三段式标准弹窗（`FormDialog`）**：固定头部（标题 `18px/28px` + `0.5px` 分隔线 + 对齐关闭按钮）、独立滚动内容区（`px-6 py-5`）、固定底部操作栏（左侧必填说明与辅助动作、右侧取消/提交按钮、置顶未保存拦截条 `UnsavedChangesBanner`）。
 2. **字段布局与分组（`FormSection` / `FieldLayout` / `Label`）**：采用显式 `flex flex-col gap-2`（`8px` 标签到控件间距），彻底避免 Tailwind v4 `space-y-*` 在行内 `<label>` 上的边距塌陷；同一弹窗严格使用 `18px / 14px / 12px` 三档字号。
-3. **12 类共享输入控件（`@optimax-starter/ui`）**：
+3. **12 类共享输入控件（`@optimax-starter/ui`）**：演示区采用 `.cq-grid-3` 容器查询自适应栅格，在侧栏展开或开启右侧助理抽屉时按剩余内容宽度自动切换列数：
    - `Input` / `ClearableInput`（图标前缀、协议前缀、单位后缀、一键清空、字数统计 `FieldCharCount`）
    - `PasswordInput`（显隐切换 + `crypto.getRandomValues` 一键生成随机合规密钥）
    - `CopyableInput`（只读态 + 一键复制剪贴板反馈）

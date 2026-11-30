@@ -45,7 +45,7 @@
 - 桌面端的折叠按钮放在品牌区内，紧贴 Logo 和名称右侧；内容区不设空顶栏。
 - 主导航占满中间的剩余高度，内容超出时在导航区内滚动。
 - 搜索固定在侧栏底部、用户信息的正上方，不得放在 Logo 下方。
-- 折叠为图标栏时，搜索仍在同一底部位置，只显示图标，并保留可访问名称（aria-label）和悬停提示（title）；Cmd/Ctrl+K 始终可用。
+- 桌面端侧栏展开宽度按内容在 `208px`–`264px` 区间自适应，超长省略截断并按需右侧弹出即时 `Tooltip`；折叠为 `64px` 图标栏时，全部图标与底部搜索仍在原位，保留完整 `aria-label` 与右侧即时 `Tooltip`；Cmd/Ctrl+K 始终可用（细节见 [navigation](./apps/web/src/features/navigation/README.md)）。
 - 移动端抽屉保持相同顺序，各部分不得被裁切或溢出。
 - 验收必须覆盖展开、折叠和移动端三种布局，以及搜索的快捷键打开、方向键选择、Enter 跳转、Esc 关闭和焦点归还。
 
@@ -90,7 +90,7 @@
 
 概览双视图与模块注册表见 [dashboard](./apps/web/src/features/dashboard/README.md)。
 
-快速导航的布局与键盘验收见 [navigation](./apps/web/src/features/navigation/README.md)。
+侧栏内容自适应、激活滑块与快速导航键盘验收见 [navigation](./apps/web/src/features/navigation/README.md)。
 
 可选 AI 智能助理（右侧抽屉、网页端加密模型配置、跨轮引用与实体编码芯片、客户端 WebMCP 桥接、写操作确认卡，`--no-agent` 可移除）见 [服务端 agent](./apps/server/src/agent/README.md) 与 [前端 assistant](./apps/web/src/features/assistant/README.md)。
 

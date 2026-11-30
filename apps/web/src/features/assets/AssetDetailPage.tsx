@@ -278,7 +278,7 @@ export function AssetDetailPage() {
     return (
       <div className="flex flex-col gap-3">
         {backNav}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="cq-cards-4 gap-3">
           <KpiCardSkeleton />
           <KpiCardSkeleton />
           <KpiCardSkeleton />
@@ -424,7 +424,7 @@ export function AssetDetailPage() {
       </header>
 
       {/* Layer 1: Quantitative KPI Summary Band */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="cq-cards-4 gap-3">
         <KpiCard
           label={`${asset.domain} 业务域资产`}
           value={metrics.domainTotal}
