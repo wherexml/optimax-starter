@@ -84,15 +84,38 @@ export async function verifyFormsDialog(
       const hr = header.getBoundingClientRect();
       const tr = title.getBoundingClientRect();
       const firstSection = body.querySelector('[data-slot="form-section"]').getBoundingClientRect();
+      const itemRects = items.map((item) => item.getBoundingClientRect());
+      const singleColumn = itemRects.every(
+        (rect, i) => i === 0 || rect.top >= itemRects[i - 1].bottom - 1,
+      );
+      const focusedGroup = dialog.querySelector('[data-slot="input-group"]:focus-within');
+      const focusStyle = focusedGroup
+        ? {
+            outlineStyle: getComputedStyle(focusedGroup).outlineStyle,
+            boxShadow: getComputedStyle(focusedGroup).boxShadow,
+          }
+        : null;
       return {
+        dialogWidth: Math.round(dialog.getBoundingClientRect().width),
         headerBorderBottom: getComputedStyle(header).borderBottomWidth,
         titleToFirstSectionGap: Math.round(firstSection.top - tr.bottom),
         headerBottomToBodyContent: Math.round(firstSection.top - hr.bottom),
         fieldGaps,
+        singleColumn,
+        focusStyle,
         fontSizes: [...fontSizes].sort((a, b) => a - b),
       };
     });
     result.accountGeometry = accountGeometry;
+
+    check(
+      'CreateAccountDialog uses single-column layout and seamless focus ring (no double outline)',
+      accountGeometry.singleColumn &&
+        accountGeometry.dialogWidth <= 482 &&
+        accountGeometry.focusStyle?.outlineStyle === 'none' &&
+        Boolean(accountGeometry.focusStyle?.boxShadow && accountGeometry.focusStyle.boxShadow !== 'none'),
+      accountGeometry,
+    );
 
     check(
       'CreateAccountDialog has 3-tier header border and >=32px title-to-content breathing room',

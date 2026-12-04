@@ -119,7 +119,7 @@ export function AssetFormDialog({
           noValidate
           id="asset-form"
           onSubmit={submit}
-          className="grid gap-4 sm:grid-cols-2"
+          className="flex flex-col gap-4"
         >
           <FormField
             control={form.control}
@@ -209,7 +209,7 @@ export function AssetFormDialog({
           {rootError && (
             <p
               role="alert"
-              className="m-0 text-xs font-medium leading-[18px] text-destructive sm:col-span-2"
+              className="m-0 text-xs font-medium leading-[18px] text-destructive"
             >
               {rootError}
             </p>

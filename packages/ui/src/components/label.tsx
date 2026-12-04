@@ -6,7 +6,7 @@ import { cn } from "@optimax-starter/ui/lib/utils";
 
 // Explicit inline-flex avoids Tailwind v4 space-y margin collapse on bare inline <label>.
 const labelVariants = cva(
-  "inline-flex items-center gap-1.5 text-sm font-medium leading-5 text-foreground select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-60",
+  "inline-flex items-center gap-1 text-sm font-medium leading-5 text-foreground select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-60",
 );
 
 export interface LabelProps
@@ -27,14 +27,16 @@ const Label = React.forwardRef<
     className={cn(labelVariants(), className)}
     {...props}
   >
-    <span>{children}</span>
-    {required && (
-      <span aria-hidden="true" className="text-destructive font-semibold leading-none">
-        *
-      </span>
-    )}
+    <span className="inline-flex items-center gap-0.5">
+      <span>{children}</span>
+      {required && (
+        <span aria-hidden="true" className="text-destructive font-medium leading-none">
+          *
+        </span>
+      )}
+    </span>
     {!required && optional && (
-      <span aria-hidden="true" className="text-xs font-normal leading-[18px] text-muted-foreground">
+      <span aria-hidden="true" className="ml-0.5 text-xs font-normal leading-[18px] text-muted-foreground/80">
         选填
       </span>
     )}

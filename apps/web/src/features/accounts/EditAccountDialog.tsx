@@ -157,7 +157,7 @@ export function EditAccountDialog({
           className="flex flex-col gap-5"
         >
           <FormSection title="身份与角色">
-            <FieldLayout className="sm:col-span-2">
+            <FieldLayout>
               <Label htmlFor={usernameId}>账户名</Label>
               <CopyableInput
                 id={usernameId}

@@ -89,7 +89,7 @@ export function AssetImportDialog({
     <FormDialog
       open
       title="批量导入资产"
-      size="lg"
+      size="xl"
       submitText="确认导入"
       submitVariant="default"
       submitDisabled={blocked || busy}

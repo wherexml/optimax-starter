@@ -791,7 +791,7 @@ function buildFormDialogContent() {
             control={form.control}
             name="${f.name}"
             render={({ field }) => (
-              <FormItem className="sm:col-span-2">
+              <FormItem>
                 <FormControl>
                   <SwitchField
                     label="${f.label}"
@@ -863,7 +863,7 @@ function buildFormDialogContent() {
             control={form.control}
             name="${f.name}"
             render={({ field }) => (
-              <FormItem className="sm:col-span-2">
+              <FormItem>
                 <FormLabel${reqAttr}>${f.label}</FormLabel>
                 <FormControl>
                   <Textarea
@@ -1064,11 +1064,11 @@ ${defaultLines}
           noValidate
           id="${slug}-form"
           onSubmit={form.handleSubmit((v) => save.mutate(v))}
-          className="grid gap-4 sm:grid-cols-2"
+          className="flex flex-col gap-4"
         >
 ${fieldBlocks}
           {form.formState.errors.root?.message && (
-            <p role="alert" className="text-sm text-destructive sm:col-span-2">
+            <p role="alert" className="m-0 text-xs font-medium leading-[18px] text-destructive">
               {form.formState.errors.root.message}
             </p>
           )}

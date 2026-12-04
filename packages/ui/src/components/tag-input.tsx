@@ -82,10 +82,11 @@ const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(
           innerRef.current?.focus();
         }}
         className={cn(
-          "flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-md border-[0.5px] border-input bg-card px-2.5 py-1 text-sm transition-[border-color] duration-150 hover:border-[color:var(--foreground)]/30",
-          "focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
-          disabled && "cursor-not-allowed bg-muted/60 opacity-75 hover:border-input",
-          ariaProps["aria-invalid"] && "border-destructive focus-within:outline-destructive",
+          "flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-md border-[0.5px] border-input bg-card px-2.5 py-1 text-sm [box-shadow:var(--control-shadow)] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[var(--control-hover-border)]",
+          "focus-within:border-primary focus-within:outline-none focus-within:[box-shadow:var(--control-focus-shadow)] forced-colors:focus-within:outline-2 forced-colors:focus-within:outline-[Highlight]",
+          disabled && "cursor-not-allowed bg-muted/60 opacity-75 [box-shadow:none] hover:border-input",
+          ariaProps["aria-invalid"] &&
+            "border-destructive [box-shadow:var(--control-invalid-border)] focus-within:border-destructive focus-within:[box-shadow:var(--control-invalid-shadow)]",
           className,
         )}
       >
@@ -138,7 +139,7 @@ const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(
           onBlur={() => {
             if (draft.trim() && commitTokens(draft)) setDraft("");
           }}
-          className="h-7 min-w-[120px] flex-1 border-0 bg-transparent px-0.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed"
+          className="h-7 min-w-[120px] flex-1 border-0 bg-transparent px-0.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground/65 focus-visible:outline-none disabled:cursor-not-allowed"
           {...ariaProps}
         />
       </div>

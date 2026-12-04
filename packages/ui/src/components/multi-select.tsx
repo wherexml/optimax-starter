@@ -100,25 +100,29 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
       >
         <PopoverTrigger asChild>
           {/* type=button prevents opening the list from submitting a surrounding form. */}
-          <Button
+          <button
             ref={ref}
             type="button"
             id={id}
-            variant="outline"
+            data-slot="multi-select-trigger"
             disabled={disabled}
             className={cn(
-              "w-full justify-between gap-1.5 px-3 font-normal",
-              !names.length && "text-muted-foreground",
-              ariaProps["aria-invalid"] && "border-destructive",
+              "group flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border-[0.5px] border-input bg-card px-3 py-1.5 text-left text-sm font-normal leading-5 text-foreground [box-shadow:var(--control-shadow)] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[var(--control-hover-border)] data-[state=open]:border-primary data-[state=open]:[box-shadow:var(--control-focus-shadow)] focus-visible:border-primary focus-visible:outline-none focus-visible:[box-shadow:var(--control-focus-shadow)] forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight] disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground disabled:opacity-75 disabled:[box-shadow:none] disabled:hover:border-input",
+              !names.length && "text-muted-foreground/65",
+              ariaProps["aria-invalid"] &&
+                "border-destructive [box-shadow:var(--control-invalid-border)] focus-visible:border-destructive focus-visible:[box-shadow:var(--control-invalid-shadow)] data-[state=open]:border-destructive data-[state=open]:[box-shadow:var(--control-invalid-shadow)]",
               className,
             )}
             aria-label={`${label}：${names.length ? names.join("、") : placeholder}`}
             title={names.length ? names.join("、") : undefined}
             {...ariaProps}
           >
-            <span className="truncate">{text}</span>
-            <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-          </Button>
+            <span className="min-w-0 flex-1 truncate">{text}</span>
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground/75 transition-transform duration-150 group-data-[state=open]:rotate-180"
+            />
+          </button>
         </PopoverTrigger>
         <PopoverContent
           align="start"

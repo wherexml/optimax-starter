@@ -17,7 +17,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "dialog-overlay fixed inset-0 z-50 bg-[rgb(33_32_28/0.42)]",
+      "dialog-overlay fixed inset-0 z-50 bg-[rgb(24_24_22/0.38)] backdrop-blur-[2px]",
       className,
     )}
     {...props}
@@ -29,15 +29,15 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 // so position never shifts. placement="top" pins the top edge at a fixed viewport offset for
 // search, command palette and picker dialogs, so content height changes never turn into vertical jumps.
 const dialogContentVariants = cva(
-  "dialog-content fixed left-1/2 z-50 grid w-[calc(100vw-24px)] sm:w-[calc(100vw-48px)] -translate-x-1/2 gap-4 rounded-xl border-[0.5px] border-border bg-card p-6 text-card-foreground shadow-[0_16px_48px_rgb(33_32_28/0.16),0_2px_8px_rgb(33_32_28/0.06)]",
+  "dialog-content fixed left-1/2 z-50 grid w-[calc(100vw-24px)] sm:w-[calc(100vw-48px)] -translate-x-1/2 gap-4 rounded-[12px] border-[0.5px] border-border bg-card p-6 text-card-foreground shadow-[0_24px_48px_-12px_rgb(24_24_22/0.18),0_4px_12px_-2px_rgb(24_24_22/0.06)] dark:shadow-[0_24px_48px_-12px_rgb(0_0_0/0.55),0_0_0_0.5px_rgb(255_255_255/0.06)]",
   {
     variants: {
       size: {
-        sm: "max-w-md max-h-[85dvh]",
-        md: "max-w-[580px] max-h-[88dvh]",
-        lg: "max-w-3xl max-h-[90dvh]",
-        xl: "max-w-4xl max-h-[90dvh]",
-        full: "max-w-6xl max-h-[92dvh]",
+        sm: "max-w-[440px] max-h-[85dvh]",
+        md: "max-w-[480px] max-h-[88dvh]",
+        lg: "max-w-[540px] max-h-[90dvh]",
+        xl: "max-w-2xl max-h-[90dvh]",
+        full: "max-w-5xl max-h-[92dvh]",
       },
       scrollable: {
         true: "overflow-y-auto",
@@ -49,7 +49,7 @@ const dialogContentVariants = cva(
       },
     },
     defaultVariants: {
-      size: "lg",
+      size: "md",
       scrollable: true,
       placement: "center",
     },
@@ -192,7 +192,7 @@ const MotionContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         className={cn(
-          "absolute right-3.5 top-3.5 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none",
+          "absolute right-4 top-3.5 grid size-8 place-items-center rounded-md text-muted-foreground/80 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none",
           closeClassName,
         )}
       >

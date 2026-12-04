@@ -254,13 +254,14 @@ function CreateTokenDialog({
         if (!open && !create.isPending) close();
       }}
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <FieldLayout>
           <Label htmlFor={nameId} required>
             名称
           </Label>
           <Input
             id={nameId}
+            autoFocus
             value={name}
             maxLength={64}
             autoComplete="off"
@@ -271,37 +272,36 @@ function CreateTokenDialog({
           <FieldError>{nameError}</FieldError>
         </FieldLayout>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FieldLayout>
-            <Label>调用来源</Label>
-            <SegmentedControl
-              label="调用来源"
-              value={actorSource}
-              onValueChange={setActorSource}
-              options={API_TOKEN_ACTOR_SOURCES.map((v) => ({ value: v, label: ACTOR_SOURCE_LABELS[v] }))}
-            />
-          </FieldLayout>
-          <FieldLayout>
-            <Label htmlFor={ttlId}>有效期</Label>
-            <SelectControl
-              id={ttlId}
-              aria-label="有效期"
-              value={String(ttlDays)}
-              onValueChange={(v) => setTtlDays(Number(v) as TtlDays)}
-            >
-              {API_TOKEN_TTL_DAYS.map((d) => (
-                <SelectItem key={d} value={String(d)}>
-                  {TTL_LABELS[d]}
-                </SelectItem>
-              ))}
-            </SelectControl>
-          </FieldLayout>
-        </div>
+        <FieldLayout>
+          <Label>调用来源</Label>
+          <SegmentedControl
+            label="调用来源"
+            value={actorSource}
+            onValueChange={setActorSource}
+            options={API_TOKEN_ACTOR_SOURCES.map((v) => ({ value: v, label: ACTOR_SOURCE_LABELS[v] }))}
+          />
+        </FieldLayout>
+
+        <FieldLayout>
+          <Label htmlFor={ttlId}>有效期</Label>
+          <SelectControl
+            id={ttlId}
+            aria-label="有效期"
+            value={String(ttlDays)}
+            onValueChange={(v) => setTtlDays(Number(v) as TtlDays)}
+          >
+            {API_TOKEN_TTL_DAYS.map((d) => (
+              <SelectItem key={d} value={String(d)}>
+                {TTL_LABELS[d]}
+              </SelectItem>
+            ))}
+          </SelectControl>
+        </FieldLayout>
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby={scopesId}>
           <div className="flex items-center justify-between gap-2">
             <legend className="text-sm font-medium leading-5">权限</legend>
-            <label className="inline-flex items-center gap-2 text-sm">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
               <Checkbox
                 checked={allSelected ? true : scopes.length ? "indeterminate" : false}
                 disabled={!available.length}
@@ -310,14 +310,17 @@ function CreateTokenDialog({
               全选可用权限
             </label>
           </div>
-          <div className="grid max-h-56 gap-1.5 overflow-auto rounded-md border-[0.5px] border-[var(--hairline)] p-2.5 sm:grid-cols-2">
+          <div className="flex max-h-56 flex-col gap-0.5 overflow-auto rounded-lg border-[0.5px] border-border bg-[var(--surface-subtle)]/40 p-1.5">
             {available.map((code) => (
-              <label key={code} className="flex min-w-0 items-start gap-2 rounded px-1 py-1 text-sm hover:bg-accent/50">
-                <Checkbox checked={scopes.includes(code)} onCheckedChange={(v) => toggle(code, v === true)} />
-                <span className="min-w-0">
-                  <span className="block">{PERMISSION_LABELS.get(code) ?? code}</span>
-                  <span className="block font-mono text-[11px] text-muted-foreground">{code}</span>
+              <label
+                key={code}
+                className="flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-2 text-sm transition-colors hover:bg-accent/60"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Checkbox checked={scopes.includes(code)} onCheckedChange={(v) => toggle(code, v === true)} />
+                  <span className="truncate text-foreground">{PERMISSION_LABELS.get(code) ?? code}</span>
                 </span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground/80">{code}</span>
               </label>
             ))}
           </div>

@@ -329,9 +329,9 @@ small: { fontSize: '12px', fontWeight: '400', lineHeight: '18px' }
 | 组件 | 规则 |
 | --- | --- |
 | Button | 主按钮每个区域最多一个；危险按钮必须二次确认；对齐 `shadcn/ui v4 / COSS` 规范：表单与弹窗默认按钮 `36px`（`default` / `h-9`），页面标题右侧操作与表格工具栏紧凑按钮统一 `32px`（`sm` / `icon-sm` / `h-8`，保持 `14px` 正文字号），独立登录主按钮 `40px`（`lg` / `h-10`） |
-| Input/Textarea | 默认 `36px`（`h-9`），与默认按钮同高；圆角、`0.5px` 边框与焦点态统一；标签到输入控件固定 `8px` 间距（`flex flex-col gap-2`）；复合前后缀、密码显隐/随机生成、只读复制、步进数值与多标签输入统一复用 `@optimax-starter/ui`；错误贴近字段，禁用态就近说明原因。参见[表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件) |
-| Select/Combobox | 默认 `36px`（表格工具栏筛选行内收紧为 `32px` / `h-8`）；使用贴近触发器的轻量浮层，选中项显示勾，长选项在列表中换行。大量选项使用可搜索的 `Combobox`，多选使用 `MultiSelect`，2–4 项互斥模式可用 `SegmentedControl`。参见[单选下拉](./FRONTEND.md#单选下拉)与[表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件) |
-| Dialog/AlertDialog | 采用标准三段式（固定 Header + `0.5px` 分隔线、独立滚动 Body `px-6 py-5`、固定 Footer + 置顶未保存拦截条）；说明仅在有必要解释影响时显示，不复述标题。样板见 `/demo/forms?dialog=create` |
+| Input/Textarea | 默认 `36px`（`h-9`），与默认按钮同高；`0.5px` 细边加微阴影、柔和占位提示与无间隙一体式焦点光环（禁用 `outline-offset-2` 双层套框）；标签到输入控件固定 `8px` 间距（`flex flex-col gap-2`），必填 `*` 紧贴标签；复合前后缀、密码显隐/随机生成、只读复制、步进数值与多标签输入统一复用 `@optimax-starter/ui`；错误贴近字段，禁用态就近说明原因。参见[表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件) |
+| Select/Combobox | 默认 `36px`（表格工具栏筛选行内收紧为 `32px` / `h-8`），触发器边框、微阴影与焦点/展开光环与 `Input` 完全统一并带展开旋转指示箭头；使用贴近触发器的轻量浮层，选中项显示勾，长选项在列表中换行。大量选项使用可搜索的 `Combobox`，多选使用 `MultiSelect`，2–4 项互斥模式可用 `SegmentedControl`。参见[单选下拉](./FRONTEND.md#单选下拉)与[表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件) |
+| Dialog/AlertDialog | 采用标准三段式（固定 Header + `0.5px` 分隔线、独立滚动 Body `px-6 py-5`、固定 Footer + 置顶未保存拦截条）；**表单弹窗原则上采用单列纵向流式布局**（`md` 默认 `480px`、复杂长表单 `lg` `540px`、含预览表 `xl` `672px`），避免双列挤压与视线跳跃；说明仅在有必要解释影响时显示，不复述标题。样板见 `/demo/forms?dialog=create` |
 | Sheet / DetailDrawer | `DetailDrawer`（`DetailSection` + `DetailField`）仅承载 `≤ 10` 字段的轻量列表行右侧滑出速览：顶部 `actions` 操作栏对齐外部列表能力，底栏左下角 `navigation` 提供「上一个 / 下一个」记录切换；若包含图表、拓扑大图或超过 `10` 个字段，禁止使用抽屉，必须改为独立详情页（见 [详情承载选型](#详情承载选型独立详情页-vs-右侧抽屉)） |
 | Tabs | 用于同一对象视图切换，不用于跨业务导航 |
 | Table | 支持加载、空、错误、分页或滚动；采用中高密度布局（表头 `40px`、数据行默认 `44px`，用户可在列设置切换为紧凑 `36px`，紧凑表头同为 `36px`；行内操作按钮保持 `28px`；触控设备固定默认档） |

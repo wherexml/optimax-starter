@@ -42,7 +42,7 @@ export function FieldCharCount({
       data-slot="field-char-count"
       aria-hidden="true"
       className={cn(
-        "text-xs leading-[18px] tabular-nums text-muted-foreground",
+        "text-xs leading-[18px] tabular-nums text-muted-foreground/75",
         over && "font-medium text-destructive",
         className,
       )}
@@ -100,7 +100,7 @@ export function FormSection({
     <section
       data-slot="form-section"
       className={cn(
-        "flex flex-col gap-4 border-t-[0.5px] border-border pt-5 first:border-t-0 first:pt-0",
+        "flex flex-col gap-3.5 border-t-[0.5px] border-border/80 pt-5 first:border-t-0 first:pt-0",
         className,
       )}
     >
@@ -114,7 +114,7 @@ export function FormSection({
           </p>
         )}
       </div>
-      <div className={cn("grid gap-x-4 gap-y-4 sm:grid-cols-2", contentClassName)}>
+      <div className={cn("flex flex-col gap-4", contentClassName)}>
         {children}
       </div>
     </section>

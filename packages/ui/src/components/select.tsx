@@ -17,14 +17,17 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     data-slot="select-trigger"
     className={cn(
-      "flex h-9 w-full min-w-0 max-w-full items-center justify-between gap-1.5 rounded-md border-[0.5px] border-input bg-card px-3 py-1.5 text-left text-sm leading-5 text-foreground transition-[border-color,background-color] duration-150 hover:border-[color:var(--foreground)]/30 data-[state=open]:border-primary data-[placeholder]:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground disabled:opacity-75 aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:truncate",
+      "group flex h-9 w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-md border-[0.5px] border-input bg-card px-3 py-1.5 text-left text-sm leading-5 text-foreground [box-shadow:var(--control-shadow)] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[var(--control-hover-border)] data-[state=open]:border-primary data-[state=open]:[box-shadow:var(--control-focus-shadow)] data-[placeholder]:text-muted-foreground/65 focus-visible:border-primary focus-visible:outline-none focus-visible:[box-shadow:var(--control-focus-shadow)] forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight] disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground disabled:opacity-75 disabled:[box-shadow:none] disabled:hover:border-input aria-[invalid=true]:border-destructive aria-[invalid=true]:[box-shadow:var(--control-invalid-border)] aria-[invalid=true]:focus-visible:border-destructive aria-[invalid=true]:focus-visible:[box-shadow:var(--control-invalid-shadow)] [&>span]:min-w-0 [&>span]:truncate",
       className,
     )}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <ChevronDown
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground/75 transition-transform duration-150 group-data-[state=open]:rotate-180"
+      />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -77,7 +80,7 @@ const SelectContent = React.forwardRef<
         ref={ref}
         data-slot="select-content"
         className={cn(
-          "relative z-50 flex max-h-72 flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md",
+          "relative z-50 flex max-h-72 flex-col overflow-hidden rounded-lg border-[0.5px] border-border bg-popover text-popover-foreground shadow-[0_12px_32px_-8px_rgb(33_32_28/0.16),0_2px_8px_rgb(33_32_28/0.06)]",
           position === "popper" &&
             "min-w-[min(var(--radix-select-trigger-width),var(--radix-select-content-available-width))] max-w-[min(28rem,var(--radix-select-content-available-width))] max-h-[min(18rem,var(--radix-select-content-available-height))]",
           className,

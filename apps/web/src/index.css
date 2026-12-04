@@ -12,6 +12,15 @@
   --ring: #8da4ef;
   --border: #dad9d6;
   --input: #cfceca;
+  --control-hover-border: #b8b6b0;
+  --control-shadow: 0 1px 2px rgb(33 32 28 / 0.04);
+  --control-focus-shadow:
+    inset 0 0 0 0.5px var(--primary),
+    0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+  --control-invalid-border: inset 0 0 0 0.5px var(--destructive);
+  --control-invalid-shadow:
+    inset 0 0 0 0.5px var(--destructive),
+    0 0 0 3px color-mix(in srgb, var(--destructive) 15%, transparent);
   --muted: #f1f0ef;
   --muted-foreground: #63635e;
   --card: #fff;
@@ -46,6 +55,15 @@
   --ring: #3d63dd;
   --border: #2e2e2b;
   --input: #3b3a37;
+  --control-hover-border: #52514d;
+  --control-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
+  --control-focus-shadow:
+    inset 0 0 0 0.5px var(--primary),
+    0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent);
+  --control-invalid-border: inset 0 0 0 0.5px var(--destructive);
+  --control-invalid-shadow:
+    inset 0 0 0 0.5px var(--destructive),
+    0 0 0 3px color-mix(in srgb, var(--destructive) 28%, transparent);
   --muted: #222221;
   --muted-foreground: #b5b3ad;
   --card: #191918;
@@ -89,6 +107,11 @@ select:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible,
+[data-slot="combobox-trigger"]:focus-visible,
+[data-slot="multi-select-trigger"]:focus-visible,
 [data-slot="input-group"] input:focus-visible,
 [data-slot="input-group"] textarea:focus-visible,
 [data-slot="tag-input"] input:focus-visible,

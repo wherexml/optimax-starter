@@ -25,7 +25,7 @@ function StyledAlertDialogBackdrop({
   return (
     <AlertDialogBackdrop
       data-slot="alert-dialog-backdrop"
-      className={cn("dialog-overlay fixed inset-0 z-50 bg-[rgb(33_32_28/0.42)]", className)}
+      className={cn("dialog-overlay fixed inset-0 z-50 bg-[rgb(24_24_22/0.38)] backdrop-blur-[2px]", className)}
       {...props}
     />
   );
@@ -39,7 +39,7 @@ function StyledAlertDialogContent({
     <AlertDialogContent
       data-slot="alert-dialog-content"
       className={cn(
-        "dialog-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100vw-24px)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border-[0.5px] border-border bg-card p-6 text-card-foreground shadow-[0_16px_48px_rgb(33_32_28/0.16),0_2px_8px_rgb(33_32_28/0.06)]",
+        "dialog-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100vw-24px)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[12px] border-[0.5px] border-border bg-card p-6 text-card-foreground shadow-[0_24px_48px_-12px_rgb(24_24_22/0.18),0_4px_12px_-2px_rgb(24_24_22/0.06)] dark:shadow-[0_24px_48px_-12px_rgb(0_0_0/0.55),0_0_0_0.5px_rgb(255_255_255/0.06)]",
         className,
       )}
       {...props}

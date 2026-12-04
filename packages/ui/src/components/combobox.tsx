@@ -103,19 +103,21 @@ const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
             ref={ref}
             id={id}
             type="button"
+            data-slot="combobox-trigger"
             role="combobox"
             aria-expanded={open}
             aria-controls={listId}
             aria-label={label}
             disabled={disabled}
             className={cn(
-              "flex h-9 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border-[0.5px] border-input bg-card px-3 py-1.5 text-left text-sm leading-5 text-foreground transition-[border-color,background-color] duration-150 hover:border-[color:var(--foreground)]/30 data-[state=open]:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground disabled:opacity-75",
-              ariaProps["aria-invalid"] && "border-destructive",
+              "group flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border-[0.5px] border-input bg-card px-3 py-1.5 text-left text-sm leading-5 text-foreground [box-shadow:var(--control-shadow)] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[var(--control-hover-border)] data-[state=open]:border-primary data-[state=open]:[box-shadow:var(--control-focus-shadow)] focus-visible:border-primary focus-visible:outline-none focus-visible:[box-shadow:var(--control-focus-shadow)] forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight] disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground disabled:opacity-75 disabled:[box-shadow:none] disabled:hover:border-input",
+              ariaProps["aria-invalid"] &&
+                "border-destructive [box-shadow:var(--control-invalid-border)] focus-visible:border-destructive focus-visible:[box-shadow:var(--control-invalid-shadow)] data-[state=open]:border-destructive data-[state=open]:[box-shadow:var(--control-invalid-shadow)]",
               className,
             )}
             {...ariaProps}
           >
-            <span className={cn("min-w-0 flex-1 truncate", !selected && "text-muted-foreground")}>
+            <span className={cn("min-w-0 flex-1 truncate", !selected && "text-muted-foreground/65")}>
               {selected ? selected.label : placeholder}
             </span>
             <span className="flex shrink-0 items-center gap-1">
@@ -128,12 +130,15 @@ const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
                     e.stopPropagation();
                     onValueChange("");
                   }}
-                  className="grid size-5 place-items-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="grid size-5 place-items-center rounded-sm text-muted-foreground/80 hover:bg-muted hover:text-foreground"
                 >
                   <X className="size-3.5" />
                 </span>
               )}
-              <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 text-muted-foreground/75 transition-transform duration-150 group-data-[state=open]:rotate-180"
+              />
             </span>
           </button>
         </PopoverTrigger>

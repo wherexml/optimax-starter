@@ -69,17 +69,17 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
           className={cn("pr-1", visible && "font-mono text-xs", className)}
           {...props}
         />
-        <InputGroupAddon align="inline-end" className="gap-0.5 pr-1.5">
+        <InputGroupAddon align="inline-end" className="gap-1 pr-1.5">
           {onGenerate && (
             <InputGroupButton
               size="xs"
               disabled={disabled}
               aria-label={`${generateLabel}${toggleLabel}`}
               title={`${generateLabel}（${generateLength} 位）`}
-              className="h-7 w-auto px-2 text-xs text-muted-foreground hover:text-primary"
+              className="h-6 w-auto rounded-[5px] border-[0.5px] border-border bg-[var(--surface-subtle)] px-2 text-xs text-muted-foreground hover:border-primary/40 hover:bg-accent hover:text-primary"
               onClick={handleGenerate}
             >
-              <WandSparkles className="size-3.5" />
+              <WandSparkles className="size-3" />
               <span>生成</span>
             </InputGroupButton>
           )}

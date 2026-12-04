@@ -10,11 +10,11 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="input-group"
       className={cn(
-        "group/input-group relative flex min-h-9 w-full min-w-0 items-stretch overflow-hidden rounded-md border-[0.5px] border-input bg-card text-sm text-foreground transition-[border-color,background-color] duration-150 hover:border-[color:var(--foreground)]/30",
-        "focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
-        "has-[[data-slot=input-group-control]:read-only]:bg-[var(--surface-subtle)] has-[[data-slot=input-group-control]:read-only]:hover:border-input",
-        "has-[[data-slot=input-group-control]:disabled]:cursor-not-allowed has-[[data-slot=input-group-control]:disabled]:bg-muted/60 has-[[data-slot=input-group-control]:disabled]:opacity-75 has-[[data-slot=input-group-control]:disabled]:hover:border-input",
-        "has-[[data-slot=input-group-control][aria-invalid=true]]:border-destructive has-[[data-slot=input-group-control][aria-invalid=true]]:focus-within:outline-destructive",
+        "group/input-group relative flex h-9 w-full min-w-0 items-stretch overflow-hidden rounded-md border-[0.5px] border-input bg-card text-sm text-foreground [box-shadow:var(--control-shadow)] transition-[border-color,background-color,box-shadow] duration-150 has-[textarea]:h-auto has-[textarea]:min-h-9 hover:border-[var(--control-hover-border)]",
+        "focus-within:border-primary focus-within:outline-none focus-within:[box-shadow:var(--control-focus-shadow)] forced-colors:focus-within:outline-2 forced-colors:focus-within:outline-[Highlight]",
+        "has-[[data-slot=input-group-control]:read-only]:border-border has-[[data-slot=input-group-control]:read-only]:bg-[var(--surface-subtle)] has-[[data-slot=input-group-control]:read-only]:[box-shadow:none] has-[[data-slot=input-group-control]:read-only]:hover:border-border",
+        "has-[[data-slot=input-group-control]:disabled]:cursor-not-allowed has-[[data-slot=input-group-control]:disabled]:bg-muted/60 has-[[data-slot=input-group-control]:disabled]:opacity-75 has-[[data-slot=input-group-control]:disabled]:[box-shadow:none] has-[[data-slot=input-group-control]:disabled]:hover:border-input",
+        "has-[[data-slot=input-group-control][aria-invalid=true]]:border-destructive has-[[data-slot=input-group-control][aria-invalid=true]]:[box-shadow:var(--control-invalid-border)] has-[[data-slot=input-group-control][aria-invalid=true]]:focus-within:border-destructive has-[[data-slot=input-group-control][aria-invalid=true]]:focus-within:[box-shadow:var(--control-invalid-shadow)]",
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const inputGroupAddonVariants = cva(
-  "flex shrink-0 select-none items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+  "flex shrink-0 select-none items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground/80 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
@@ -85,7 +85,7 @@ const InputGroupInput = React.forwardRef<HTMLInputElement, React.ComponentProps<
       type={type}
       data-slot="input-group-control"
       className={cn(
-        "h-9 min-w-0 flex-1 border-0 bg-transparent px-3 py-1.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none read-only:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground",
+        "h-full min-w-0 flex-1 border-0 bg-transparent px-3 py-1.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground/65 focus-visible:outline-none read-only:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground",
         className,
       )}
       {...props}
@@ -100,7 +100,7 @@ const InputGroupTextarea = React.forwardRef<HTMLTextAreaElement, React.Component
       ref={ref}
       data-slot="input-group-control"
       className={cn(
-        "min-h-[84px] min-w-0 flex-1 resize-y border-0 bg-transparent px-3 py-2.5 text-sm leading-[22px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed",
+        "min-h-[84px] min-w-0 flex-1 resize-y border-0 bg-transparent px-3 py-2 text-sm leading-[22px] text-foreground outline-none placeholder:text-muted-foreground/65 focus-visible:outline-none disabled:cursor-not-allowed",
         className,
       )}
       {...props}
@@ -133,7 +133,7 @@ function InputGroupButton({
       type={type}
       variant={variant}
       size={size}
-      className={cn("size-7 rounded-md text-muted-foreground hover:text-foreground", className)}
+      className={cn("size-7 rounded-[5px] text-muted-foreground/80 hover:bg-muted/80 hover:text-foreground", className)}
       {...props}
     />
   );

@@ -48,13 +48,13 @@ export function SegmentedControl<T extends string = string>({
       }}
       disabled={disabled}
       className={cn(
-        "relative isolate inline-grid w-full auto-cols-fr grid-flow-col items-center gap-1 rounded-md border-[0.5px] border-input bg-[var(--surface-subtle)] p-1",
+        "relative isolate inline-grid w-full auto-cols-fr grid-flow-col items-center gap-1 rounded-md border-[0.5px] border-border/90 bg-muted/75 p-0.5",
         size === "sm" ? "h-8" : "h-9",
         disabled && "opacity-60",
         className,
       )}
     >
-      <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[5px] border-[0.5px] border-border bg-card shadow-2xs transition-[top,left,width,height] duration-150 data-[activation-direction=none]:transition-none" />
+      <SegmentedControlIndicator className="pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[6px] border-[0.5px] border-border/80 bg-card shadow-[0_1px_2px_rgb(33_32_28/0.07)] transition-[top,left,width,height] duration-150 data-[activation-direction=none]:transition-none" />
       {options.map((option) => (
         <SegmentedControlItem
           key={option.value}

@@ -357,7 +357,7 @@ export function ComplexFormDialog({
               control={form.control}
               name="mode"
               render={({ field }) => (
-                <FormItem className="sm:col-span-2">
+                <FormItem>
                   <FormLabel required>接入方式</FormLabel>
                   <FormControl>
                     <SegmentedControl
@@ -426,7 +426,7 @@ export function ComplexFormDialog({
               )}
             />
 
-            <FieldLayout className="sm:col-span-2">
+            <FieldLayout>
               <Label htmlFor="demo-callback-url">平台回调地址</Label>
               <CopyableInput
                 id="demo-callback-url"
@@ -498,7 +498,7 @@ export function ComplexFormDialog({
               control={form.control}
               name="allowlist"
               render={({ field }) => (
-                <FormItem className="sm:col-span-2">
+                <FormItem>
                   <FieldLabelRow>
                     <FormLabel required>采集范围白名单</FormLabel>
                     <FieldCharCount current={field.value.length} max={12} />
@@ -531,7 +531,7 @@ export function ComplexFormDialog({
               control={form.control}
               name="notes"
               render={({ field }) => (
-                <FormItem className="sm:col-span-2">
+                <FormItem>
                   <FieldLabelRow>
                     <FormLabel optional>核验说明</FormLabel>
                     <FieldCharCount current={notesValue.length} max={300} />
@@ -552,7 +552,7 @@ export function ComplexFormDialog({
               control={form.control}
               name="autoReview"
               render={({ field }) => (
-                <FormItem className="sm:col-span-2">
+                <FormItem>
                   <SwitchField
                     label="新发现资产自动进入待复核队列"
                     description="开启后不会直接覆盖已登记台账，需由责任团队复核确认后生效"
@@ -567,7 +567,7 @@ export function ComplexFormDialog({
               control={form.control}
               name="auditStrict"
               render={({ field }) => (
-                <FormItem className="sm:col-span-2">
+                <FormItem>
                   <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border-[0.5px] border-border bg-card px-3.5 py-2.5 text-sm leading-5">
                     <Checkbox
                       checked={field.value}

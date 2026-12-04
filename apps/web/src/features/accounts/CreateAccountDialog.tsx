@@ -13,6 +13,7 @@ import {
   FieldCharCount,
   FieldHint,
   FieldLabelRow,
+  FieldLayout,
   Form,
   FormControl,
   FormField,
@@ -22,6 +23,7 @@ import {
   FormSection,
 } from "@/components/ui/form";
 import { ClearableInput } from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
@@ -223,39 +225,56 @@ export function CreateAccountDialog({
           </FormSection>
 
           <FormSection title="凭证与角色">
-            <div
-              role="radiogroup"
-              aria-label="初始凭证方式"
-              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-            >
-              {(
-                [
-                  ["password", "设置初始密码", "管理员设置密码并线下告知"],
-                  ["invite", "生成一次性激活链接", "72 小时有效，由本人设置密码"],
-                ] as const
-              ).map(([value, label, hint]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === value}
-                  onClick={() => {
-                    setMode(value);
-                    form.setValue("inviteOnly", value === "invite");
-                    form.clearErrors("password");
-                  }}
-                  className={
-                    "flex flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left text-sm transition-colors " +
-                    (mode === value
-                      ? "border-primary bg-primary/5 text-foreground"
-                      : "border-border text-muted-foreground hover:bg-muted/50")
-                  }
-                >
-                  <span className="font-medium text-foreground">{label}</span>
-                  <span className="text-xs">{hint}</span>
-                </button>
-              ))}
-            </div>
+            <FieldLayout>
+              <Label>初始凭证方式</Label>
+              <div
+                role="radiogroup"
+                aria-label="初始凭证方式"
+                className="flex flex-col gap-2"
+              >
+                {(
+                  [
+                    ["password", "设置初始密码", "管理员设置密码并线下告知"],
+                    ["invite", "生成一次性激活链接", "72 小时有效，由本人设置密码"],
+                  ] as const
+                ).map(([value, label, hint]) => {
+                  const selected = mode === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => {
+                        setMode(value);
+                        form.setValue("inviteOnly", value === "invite");
+                        form.clearErrors("password");
+                      }}
+                      className={
+                        "flex items-start gap-3 rounded-lg border-[0.5px] px-3.5 py-2.5 text-left text-sm transition-[border-color,background-color,box-shadow] duration-150 " +
+                        (selected
+                          ? "border-primary bg-accent/55 text-foreground [box-shadow:inset_0_0_0_0.5px_var(--primary)]"
+                          : "border-input bg-card text-muted-foreground [box-shadow:var(--control-shadow)] hover:border-[var(--control-hover-border)] hover:bg-[var(--surface-subtle)]")
+                      }
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={
+                          "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors " +
+                          (selected ? "border-primary bg-primary" : "border-[var(--control-hover-border)] bg-card")
+                        }
+                      >
+                        {selected && <span className="size-1.5 rounded-full bg-white" />}
+                      </span>
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="font-medium leading-5 text-foreground">{label}</span>
+                        <span className="text-xs leading-[18px] text-muted-foreground">{hint}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </FieldLayout>
             {mode === "password" && (
             <FormField
               control={form.control}

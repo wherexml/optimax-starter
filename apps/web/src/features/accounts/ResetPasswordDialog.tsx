@@ -100,7 +100,7 @@ export function ResetPasswordDialog({
           noValidate
           id="reset-password"
           onSubmit={form.handleSubmit((v) => reset.mutate(v))}
-          className="grid gap-4 sm:grid-cols-2"
+          className="flex flex-col gap-4"
         >
           <FormField
             control={form.control}
@@ -161,7 +161,7 @@ export function ResetPasswordDialog({
           {form.formState.errors.root && (
             <p
               role="alert"
-              className="m-0 text-xs font-medium leading-[18px] text-destructive sm:col-span-2"
+              className="m-0 text-xs font-medium leading-[18px] text-destructive"
             >
               {form.formState.errors.root.message}
             </p>

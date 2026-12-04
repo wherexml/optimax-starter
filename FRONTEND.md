@@ -54,12 +54,16 @@
 
 - **沉淀位置与导入约定**：标准化弹窗与输入基础组件统一维护在 `packages/ui/src/components/`，推荐从 `@optimax-starter/ui/components/<name>` 导入；`apps/web/src/components/ui/*` 作为兼容层重导出，React Hook Form 绑定层保留在 `apps/web/src/components/ui/form.tsx`。新增业务模块（含 `bun run gen:module`）必须直接复用这套组件，禁止在页面内手写密码显隐按钮、未保存提示框或自定义边框输入框。
 - **三段式弹窗布局（`Dialog` + `FormDialog`）**：
-  - 遮罩使用轻量暖灰透明色 `rgb(33 32 28 / 0.42)`，容器采用 `12px` 外圆角与 `0.5px` 边框，内嵌控件统一 `8px`（`rounded-md`）同心圆角。
-  - **固定头部（`DialogHeader`）**：`px-6 py-4 pr-14`，主标题固定 `18px / 28px`（`font-semibold`），带内容区时底边设 `0.5px` 分隔线；右上关闭按钮（`36×36px`）与主标题光学水平居中对齐。
-  - **独立滚动主体（`[data-slot="form-dialog-body"]`）**：`px-6 py-5`（上下各 `20px`，使弹窗标题到首排字段标签保持约 `36px` 呼吸空间），长表单仅在主体内部滚动，不滚走标题与底部按钮；复杂表单按业务域使用 `FormSection` 分组（组间 `20px` + `0.5px` 分隔线，组内默认双列栅格 `gap-4`）。
+  - 遮罩使用轻量暖灰透明色 `rgb(24 24 22 / 0.38)` 配轻微背景模糊 `backdrop-blur-[2px]`，容器采用 `12px` 外圆角与 `0.5px` 边框，内嵌控件统一 `8px`（`rounded-md`）同心圆角。
+  - **原则上采用单列纵向布局与匹配宽度**：弹窗表单默认单列流式排布（`flex flex-col gap-4`），避免双列栅格造成视线 Z 字跳跃与复合输入挤压。弹窗尺寸体系按内容分层：`sm`（`440px`，确认弹窗与极简表单）、`md`（`480px`，`FormDialog` 默认标准单列表单宽度）、`lg`（`540px`，含长路径/标签/开关的复杂长表单）、`xl`（`672px`，含预览数据表的导入类弹窗）。
+  - **固定头部（`DialogHeader`）**：`px-6 py-4 pr-14`，主标题固定 `18px / 28px`（`font-semibold`），带内容区时底边设 `0.5px` 分隔线；右上关闭按钮（`32×32px`）与主标题光学水平居中对齐。
+  - **独立滚动主体（`[data-slot="form-dialog-body"]`）**：`px-6 py-5`（上下各 `20px`，`overscroll-contain` 避免滚穿底层页面），长表单仅在主体内部滚动，不滚走标题与底部按钮；复杂表单按业务域使用 `FormSection` 分组（组间 `20px` + `0.5px` 分隔线，组内默认单列 `flex flex-col gap-4`）。
   - **固定底部（`DialogFooter` + `UnsavedChangesBanner`）**：`px-6 py-3.5` + 顶边 `0.5px` 分隔线，左侧 `footerStart` 承载必填提示或辅助动作，右侧为「取消 + 主操作」；存在未保存草稿时按 `Esc`、点遮罩或取消，统一通过 `FormDialog` 的 `unsaved` 属性在底部按钮上方固定弹出「继续编辑 / 放弃更改」，不随滚动隐藏，关闭后通过 `onCloseAutoFocus` 归还触发按钮焦点。
+- **输入控件五态与无间隙焦点环**：
+  - 所有输入与选择类控件（`Input`、`InputGroup` / `ClearableInput` / `CopyableInput` / `PasswordInput` / `NumberInput`、`Textarea`、`SelectTrigger`、`Combobox`、`MultiSelect`、`TagInput`）统一为精确 `36px`（`h-9`）默认高度、`0.5px` 细边加微阴影（`--control-shadow`）与柔和占位提示（`placeholder:text-muted-foreground/65`）。
+  - 聚焦与展开态统一采用**无间隙一体式焦点环**（`border-primary` + `--control-focus-shadow`，含 `0.5px` 内补强实线与 `3px` 贴边柔和光环），禁止使用 `outline-offset-2` 形成双层白缝外框；校验错误态对应 `--control-invalid-border` / `--control-invalid-shadow`，同时保留 `forced-colors` 高对比度兜底。
 - **字段间距与字号红线**：
-  - **禁止在字段容器上使用 `space-y-*`**：Tailwind CSS v4 的 `space-y-*` 将 `margin-block-end` 施加在前序子元素上，遇到默认行内 `<label>` 会导致标签与输入框间距塌陷为 `0px`。统一使用 `FormItem` / `FieldLayout`（`flex flex-col gap-2`，保证标签行到控件固定 `8px` 间距）与 `Label`（`inline-flex items-center gap-1.5 leading-5`，支持 `required` 星号与 `optional` 选填标记）。
+  - **禁止在字段容器上使用 `space-y-*`**：Tailwind CSS v4 的 `space-y-*` 将 `margin-block-end` 施加在前序子元素上，遇到默认行内 `<label>` 会导致标签与输入框间距塌陷为 `0px`。统一使用 `FormItem` / `FieldLayout`（`flex flex-col gap-2`，保证标签行到控件固定 `8px` 间距）与 `Label`（`inline-flex items-center`，必填 `*` 紧贴标签文案右侧，支持 `optional` 选填标记）。
   - 弹窗内严格保持 3 档字号：弹窗标题 `18px`，分组标题/标签/输入正文/按钮 `14px`，字数统计（`FieldCharCount`）/辅助原因（`FieldHint`）/字段错误（`FormMessage`）`12px`。
 - **共享输入控件选型表**：
 
