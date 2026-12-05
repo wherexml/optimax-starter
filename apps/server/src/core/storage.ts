@@ -18,7 +18,7 @@ export interface StorageDriver {
 // ---------------------------------------------------------------------------
 // Keys
 // ---------------------------------------------------------------------------
-const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._\/-]{0,255}$/;
+const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,255}$/;
 
 /** Rejects traversal (`..`), absolute paths, backslashes and empty segments. */
 export function assertSafeStorageKey(key: string): void {

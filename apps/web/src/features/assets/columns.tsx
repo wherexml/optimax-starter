@@ -1,6 +1,6 @@
-import { type ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
-import { type Asset } from "@/console-client";
+import type { Asset } from "@/console-client";
 
 // Column ids equal ASSET_SORT_FIELDS so server sorting can use header.column.id directly.
 export const assetColumns: ColumnDef<Asset>[] = [

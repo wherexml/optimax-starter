@@ -164,7 +164,7 @@ export async function verifyProductBrand(
         () =>
           !!document.querySelector("table tbody tr") &&
           !document.querySelector(".om-refresh-host [inert]") &&
-          !document.body.innerText.includes("无法连接服务") &&
+          !document.body.textContent.includes("无法连接服务") &&
           window.__productBrandGate.statuses.length >= 1 &&
           window.__productBrandGate.statuses.every((status) => status === 200),
       ),

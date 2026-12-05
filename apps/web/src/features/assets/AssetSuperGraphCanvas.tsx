@@ -444,7 +444,7 @@ export function AssetSuperGraphCanvas({
   }, [graphCache.nodeMap, highlightSets]);
 
   const pathSets = useMemo(() => {
-    if (!highlightSets.active || !activePath || !activePath.nodeIds.length) return null;
+    if (!highlightSets.active || !activePath?.nodeIds.length) return null;
     const nodeOrder = new Map<string, number>();
     activePath.nodeIds.forEach((id, idx) => {
       if (!nodeOrder.has(id)) nodeOrder.set(id, idx + 1);
@@ -613,7 +613,7 @@ export function AssetSuperGraphCanvas({
 
   const activePathKey = activePath ? `${activePath.id}:${activePath.nodeIds.join(",")}` : "";
   useEffect(() => {
-    if (!activePath || !activePath.nodeIds.length) return;
+    if (!activePath?.nodeIds.length) return;
     const pts = activePath.nodeIds
       .map((id) => graphCache.nodeMap.get(id))
       .filter((n): n is AssetGraphNode => Boolean(n));

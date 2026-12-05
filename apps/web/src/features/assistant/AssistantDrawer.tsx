@@ -1,7 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@optimax-starter/ui/components/tooltip";
-import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   type KeyboardEvent,
   lazy,
@@ -14,150 +13,23 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { storageKey } from "@/config/app-config";
-import { hasPermission, useAccount } from "@/features/auth/session";
-import type { QuickNavAction } from "@/features/navigation/QuickNav";
 import { AssistantBrandMark } from "./AssistantBrandMark";
-import { AGENT_STATUS_KEY, type AgentScope, fetchAgentStatus } from "./api";
+import type { AgentScope } from "./api";
+import {
+  closeAssistantDrawer,
+  closeAssistantPanel,
+  getAssistantDockState,
+  resetAssistantOpen,
+  subscribeAssistantDock,
+  toggleAssistantWide,
+  useAssistantAvailability,
+  useAssistantDrawer,
+} from "./assistant-drawer-store";
 import { DrawerResizeHandle, PANEL_ID } from "./DrawerResizeHandle";
 import "./assistant.css";
 
 const AssistantPanel = lazy(() => import("./AssistantPanel"));
 const NARROW_QUERY = "(max-width: 720px)";
-const WIDE_PREFERENCE_KEY = storageKey("agent.drawer-wide");
-
-function readWidePreference(): boolean {
-  try {
-    return localStorage.getItem(WIDE_PREFERENCE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeWidePreference(wide: boolean) {
-  try {
-    localStorage.setItem(WIDE_PREFERENCE_KEY, wide ? "1" : "0");
-  } catch {
-    /* Storage is optional. */
-  }
-}
-
-/** Page scope sent with the next question; `nonce` lets the same page re-open a fresh request. */
-export type AssistantRequest = { scope?: AgentScope; nonce: number };
-
-// ---------------------------------------------------------------------------
-// Drawer state lives in a tiny module store, so host pages only render <AssistantDock /> once and
-// triggers anywhere in the tree can open it without wrapping the shell in a provider.
-// ---------------------------------------------------------------------------
-type DockState = { open: boolean; mounted: boolean; wide: boolean; request: AssistantRequest };
-let state: DockState = {
-  open: false,
-  mounted: false,
-  wide: readWidePreference(),
-  request: { nonce: 0 },
-};
-let trigger: HTMLElement | null = null;
-const listeners = new Set<() => void>();
-const setState = (next: Partial<DockState>) => {
-  state = { ...state, ...next };
-  for (const listener of listeners) listener();
-};
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-function show(element: HTMLElement, scope?: AgentScope) {
-  trigger = element;
-  setState({
-    open: true,
-    mounted: true,
-    wide: state.open ? state.wide : readWidePreference(),
-    request: scope ? { scope, nonce: state.request.nonce + 1 } : state.request,
-  });
-  document.getElementById(PANEL_ID)?.focus({ preventScroll: true });
-}
-
-function closePanel({ restoreFocus = true }: { restoreFocus?: boolean } = {}) {
-  // Closing hides the drawer without discarding the user's persisted wide preference.
-  setState({ open: false });
-  if (!restoreFocus) return;
-  requestAnimationFrame(() => {
-    const restore =
-      trigger?.isConnected && !trigger.closest("[inert]")
-        ? trigger
-        : document.querySelector<HTMLElement>(".nav-assistant, .menu-opener");
-    restore?.focus({ preventScroll: true });
-  });
-}
-
-function close() {
-  closePanel();
-}
-
-function toggleWide() {
-  const next = !state.wide;
-  writeWidePreference(next);
-  setState({ wide: next });
-}
-
-/** 全屏态下点击引用或执行页面跳转工具时，临时退回右侧窄抽屉以便对照查看，不覆盖持久化的全屏偏好。 */
-export function stepDownAssistantWidth() {
-  if (state.open && state.wide) {
-    setState({ wide: false });
-  }
-}
-
-export function useAssistantDrawer() {
-  const open = useSyncExternalStore(
-    subscribe,
-    () => state.open,
-    () => false,
-  );
-  return { open, show, close };
-}
-
-/**
- * Shared visibility gate. Accounts without `agent:use` never see the assistant. When the model is
- * unconfigured or the circuit is open, only accounts that can fix it (settings / AI readers) see
- * a trigger; everyone else sees nothing.
- */
-export function useAssistantAvailability() {
-  const me = useAccount();
-  const canUse = hasPermission(me.data, "agent:use");
-  const status = useQuery({
-    queryKey: AGENT_STATUS_KEY,
-    queryFn: fetchAgentStatus,
-    staleTime: 30_000,
-    enabled: Boolean(me.data) && canUse,
-  });
-  const canFix =
-    hasPermission(me.data, "system:settings:read") || hasPermission(me.data, "system:ai:read");
-  const data = status.data;
-  const visible = canUse && !!data && (data.enabled || canFix);
-  const hint = !data || data.enabled ? "" : data.circuitOpen ? "已熔断" : "待配置";
-  return { visible, status: data, hint };
-}
-
-/** Cmd/Ctrl+K "打开智能助理" action; null when the account cannot use the assistant. */
-export function useAssistantQuickAction(): QuickNavAction | null {
-  const { visible } = useAssistantAvailability();
-  if (!visible) return null;
-  return {
-    id: "action:assistant",
-    label: "打开智能助理",
-    keywords: ["assistant", "agent", "ai", "chat", "助理", "智能助理", "对话"],
-    icon: Sparkles,
-    run: () => {
-      const active = document.activeElement;
-      const opener =
-        active instanceof HTMLElement && active !== document.body
-          ? active
-          : document.querySelector<HTMLElement>(".nav-assistant, .menu-opener");
-      show(opener ?? document.body);
-    },
-  };
-}
 
 export function AskAssistant({ scope, label = "问助理" }: { scope?: AgentScope; label?: string }) {
   const dock = useAssistantDrawer();
@@ -219,9 +91,9 @@ export function SidebarAssistantTrigger({ compact }: { compact: boolean }) {
 /** Renders the drawer (portal). Optional children are passed through for wrapper-style mounting. */
 export function AssistantDock({ children }: { children?: ReactNode }) {
   const dock = useSyncExternalStore(
-    subscribe,
-    () => state,
-    () => state,
+    subscribeAssistantDock,
+    getAssistantDockState,
+    getAssistantDockState,
   );
   const [narrow, setNarrow] = useState(
     () => typeof window !== "undefined" && window.matchMedia(NARROW_QUERY).matches,
@@ -269,24 +141,28 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
   useEffect(() => {
     if (prevPathname.current === pathname) return;
     prevPathname.current = pathname;
-    if (state.open && state.wide && !narrow) {
-      closePanel({ restoreFocus: false });
+    const current = getAssistantDockState();
+    if (current.open && current.wide && !narrow) {
+      closeAssistantPanel({ restoreFocus: false });
     }
   }, [pathname, narrow]);
   useEffect(() => {
     if (!dock.open || !dock.wide || narrow) return;
     const onDocumentClick = (event: globalThis.MouseEvent) => {
       if (!(event.target instanceof Element)) return;
-      if (event.target.closest("#console-sidebar nav a, .user-menu a.user-menu-item, .quick-nav-item")) {
-        closePanel({ restoreFocus: false });
+      if (
+        event.target.closest("#console-sidebar nav a, .user-menu a.user-menu-item, .quick-nav-item")
+      ) {
+        closeAssistantPanel({ restoreFocus: false });
       }
     };
     const onDocumentKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
       if (!(event.target instanceof Element) || !event.target.closest(".quick-nav")) return;
       setTimeout(() => {
-        if (!document.querySelector(".quick-nav") && state.open && state.wide) {
-          closePanel({ restoreFocus: false });
+        const current = getAssistantDockState();
+        if (!document.querySelector(".quick-nav") && current.open && current.wide) {
+          closeAssistantPanel({ restoreFocus: false });
         }
       }, 0);
     };
@@ -298,7 +174,7 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
     };
   }, [dock.open, dock.wide, narrow]);
   // Leaving the authenticated shell (logout) closes the drawer without wiping wide preference.
-  useEffect(() => () => setState({ open: false }), []);
+  useEffect(() => () => resetAssistantOpen(), []);
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -310,7 +186,7 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
       return;
     }
     event.preventDefault();
-    close();
+    closeAssistantDrawer();
   }
 
   return (
@@ -320,7 +196,11 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
         createPortal(
           <>
             {dock.open && narrow && (
-              <div className="starter-assistant-backdrop" aria-hidden="true" onClick={close} />
+              <div
+                className="starter-assistant-backdrop"
+                aria-hidden="true"
+                onClick={closeAssistantDrawer}
+              />
             )}
             {(() => {
               const panelBody = (
@@ -332,7 +212,7 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
                         type="button"
                         className="pi-icon starter-assistant-close"
                         aria-label="关闭智能助理"
-                        onClick={close}
+                        onClick={closeAssistantDrawer}
                       >
                         <X size={17} />
                       </button>
@@ -341,8 +221,8 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
                     <AssistantPanel
                       request={dock.request}
                       wide={dock.wide}
-                      onExpand={toggleWide}
-                      onClose={close}
+                      onExpand={toggleAssistantWide}
+                      onClose={closeAssistantDrawer}
                     />
                   </Suspense>
                 </>

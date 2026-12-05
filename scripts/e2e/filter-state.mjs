@@ -30,7 +30,7 @@ export async function verifyFilterState(
         operator: row.querySelector('[aria-label$="匹配方式"]')?.textContent.trim(),
         select: row.querySelector(".filter-value:not(input)")?.getAttribute("aria-label"),
       })),
-      table: document.querySelector("tbody")?.innerText,
+      table: document.querySelector("tbody")?.textContent,
     }));
   }
   async function ready() {

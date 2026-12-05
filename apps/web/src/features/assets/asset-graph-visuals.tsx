@@ -419,7 +419,7 @@ export function extractAssetSubgraph(
       for (const e of teamIns) {
         if (included.size >= maxNodes || peersAdded >= 4) break;
         const peer = nodeMap.get(e.sourceId);
-        if (!peer || peer.objectType !== "Asset") continue;
+        if (peer?.objectType !== "Asset") continue;
         included.add(peer.id);
         nodeHops[peer.id] = 2;
         nodeRoles[peer.id] = peer.domain === seed.domain ? "peer" : "downstream";
@@ -457,7 +457,7 @@ export function extractAssetSubgraph(
       let guard = 0;
       while (cursor !== seedNodeId && guard++ < 5) {
         const step = parentEdge.get(cursor);
-        if (!step || step.role !== "upstream") break;
+        if (step?.role !== "upstream") break;
         chainEdges.push(step.edge.id);
         chainNodes.push(step.edge.targetId);
         cursor = step.edge.targetId;
@@ -493,7 +493,7 @@ export function extractAssetSubgraph(
       let guard = 0;
       while (cursor !== seedNodeId && guard++ < 5) {
         const step = parentEdge.get(cursor);
-        if (!step || step.role !== "downstream") break;
+        if (step?.role !== "downstream") break;
         revEdges.push(step.edge.id);
         revNodes.push(step.edge.sourceId);
         cursor = step.edge.sourceId;

@@ -2287,7 +2287,7 @@ function replaceOrThrow(content, target, replacement, fileLabel, markerLabel) {
 /** Full line (with indentation) holding `// @starter:<name>`, or null when absent. */
 function findMarkerLine(content, marker) {
   // Markers are plain `@starter:<kebab-name>` tokens, so no regex escaping is required.
-  const re = new RegExp("^[ \\t]*// " + marker + "[ \\t]*$", "m");
+  const re = new RegExp(`^[ \\t]*// ${marker}[ \\t]*$`, "m");
   return content.match(re)?.[0] ?? null;
 }
 

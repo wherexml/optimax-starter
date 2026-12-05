@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import { stepDownAssistantWidth } from "./AssistantDrawer";
+import { stepDownAssistantWidth } from "./assistant-drawer-store";
 import type { EntityLinkTarget } from "./assistant-links-utils";
 
 export function EntityRefChip({

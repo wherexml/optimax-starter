@@ -54,7 +54,7 @@ export async function verifyContentRefresh(task, { evidenceDir, worldUrl = 'http
 
     await nativeGate();
     await world.evaluate(() => {
-      const args=['fabflow-v4:'+FabFactoryRuntime.session.key];
+      const args=[`fabflow-v4:${FabFactoryRuntime.session.key}`];
       window.__refreshPromises=[1,2].map(()=>WorldContentRefresh.track(()=>FabWorkspaceStore.read(...args),'factory'));
     });
     await world.waitForFunction(visible);
@@ -79,7 +79,7 @@ export async function verifyContentRefresh(task, { evidenceDir, worldUrl = 'http
     check('World fast read avoids a skeleton flash',await world.evaluate(async()=>{
       let flashes=0;const host=document.querySelector('.om-refresh-host');
       const observer=new MutationObserver(records=>{flashes+=records.length});observer.observe(host,{attributes:true,attributeFilter:['data-refresh-visible']});
-      await WorldContentRefresh.track(()=>FabWorkspaceStore.read('fabflow-v4:'+FabFactoryRuntime.session.key),'factory');
+      await WorldContentRefresh.track(()=>FabWorkspaceStore.read(`fabflow-v4:${FabFactoryRuntime.session.key}`),'factory');
       observer.disconnect();return flashes===0&&!host.hasAttribute('aria-busy');
     }));
 
@@ -116,11 +116,11 @@ export async function verifyContentRefresh(task, { evidenceDir, worldUrl = 'http
     await starter.waitForSelector('[aria-label="刷新资产"]:not([disabled])');
     await starter.evaluate(()=>{window.__refreshErrors=0;window.__refreshFetch=fetch;window.fetch=async(...args)=>{if(String(args[0]).includes('/console/assets')){window.__refreshErrors++;throw Error('E2E_NETWORK_FAILURE')}return window.__refreshFetch(...args)}});
     await starter.click('[aria-label="刷新资产"]');
-    await starter.waitForFunction(()=>document.body.innerText.includes('无法连接服务'),undefined,{timeout:20000});
+    await starter.waitForFunction(()=>document.body.textContent.includes('无法连接服务'),undefined,{timeout:20000});
     check('Starter retry exhaustion displays the page error and releases loading',await starter.evaluate(idle));
     await screenshot(starter,'starter-error');
     await starter.evaluate(()=>{window.fetch=window.__refreshFetch});
-    await starter.click('[aria-label="刷新资产"]'); await starter.waitForFunction(()=>!document.body.innerText.includes('无法连接服务')&&!document.querySelector('[aria-busy="true"]'));
+    await starter.click('[aria-label="刷新资产"]'); await starter.waitForFunction(()=>!document.body.textContent.includes('无法连接服务')&&!document.querySelector('[aria-busy="true"]'));
     check('Starter retry returns real asset rows',await starter.evaluate(()=>document.querySelectorAll('tbody tr').length>0));
 
     await world.cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -145,7 +145,7 @@ export async function verifyContentRefresh(task, { evidenceDir, worldUrl = 'http
       await page.cdp('Emulation.setFocusEmulationEnabled',{enabled:false}).catch(()=>{});
       await page.cdp('Emulation.setEmulatedMedia',{features:[]}).catch(()=>{});
     }
-    await writeFile(`${evidenceDir}/results.json`,JSON.stringify({at:new Date().toISOString(),worldUrl,starterUrl,checks},null,2)+'\n');
+    await writeFile(`${evidenceDir}/results.json`,`${JSON.stringify({at:new Date().toISOString(),worldUrl,starterUrl,checks},null,2)}\n`);
   }
 }
 
@@ -162,7 +162,7 @@ export async function verifyWorldModuleRefresh(task, { evidenceDir, worldUrl = '
     assert.ok(await page.evaluate(()=>!document.querySelector('.reuse-stage .ws-nav')&&!!document.querySelector('.reuse-stage>.om-refresh-overlay')));
     await page.screenshot({path:`${evidenceDir}/world-platform-loading.png`});
     await page.waitForFunction(idle,undefined,{timeout:30000});
-    assert.ok(await page.evaluate(()=>document.querySelector('iframe').contentDocument.body.innerText.includes('实体类型')));
+    assert.ok(await page.evaluate(()=>document.querySelector('iframe').contentDocument.body.textContent.includes('实体类型')));
     checks.push({name:'Data-platform iframe navigation keeps tabs outside its skeleton and restores the loaded page',status:'PASS'});
     await page.cdp('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     await page.cdp('Network.setCacheDisabled',{cacheDisabled:false});
@@ -183,7 +183,7 @@ export async function verifyWorldModuleRefresh(task, { evidenceDir, worldUrl = '
     await page.evaluate(()=>{window.__studioGates=[];location.hash='/app/p-studio/1'});
     await page.waitForSelector('.ms-stage[data-refresh-visible="true"]');
     await page.evaluate(()=>window.__studioGates.forEach(resolve=>resolve()));await page.waitForFunction(idle);
-    await page.waitForFunction(()=>document.querySelector('.ms-slot').innerText.trim().length>0);
+    await page.waitForFunction(()=>document.querySelector('.ms-slot').textContent.trim().length>0);
     checks.push({name:'Legacy studio snapshot read uses the same boundary and restores the actual view',status:'PASS'});
     return checks;
   } finally {
@@ -191,6 +191,6 @@ export async function verifyWorldModuleRefresh(task, { evidenceDir, worldUrl = '
     await page.evaluate(()=>{window.__studioGates?.forEach(resolve=>resolve());if(window.__studioOriginal)Object.defineProperty(window,'WorldContentRefresh',{configurable:true,writable:true,value:window.__studioOriginal})}).catch(()=>{});
     await page.cdp('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     await page.cdp('Network.setCacheDisabled',{cacheDisabled:false});
-    await writeFile(`${evidenceDir}/module-results.json`,JSON.stringify({at:new Date().toISOString(),worldUrl,checks},null,2)+'\n');
+    await writeFile(`${evidenceDir}/module-results.json`,`${JSON.stringify({at:new Date().toISOString(),worldUrl,checks},null,2)}\n`);
   }
 }

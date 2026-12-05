@@ -31,6 +31,7 @@
   animation: om-refresh-enter 110ms ease-out;
 }
 .om-refresh-visual[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: ensure hidden attribute overrides layout display */
   display: none !important;
 }
 .om-refresh-sr {
@@ -453,7 +454,9 @@
   .om-refresh-petal,
   .om-bone,
   .om-skeleton-sweep:after {
+    /* biome-ignore lint/complexity/noImportantStyles: a11y reduced-motion override */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: a11y reduced-motion override */
     transition: none !important;
   }
 }

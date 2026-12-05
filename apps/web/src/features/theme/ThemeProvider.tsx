@@ -1,33 +1,15 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { storageKey } from "@/config/app-config";
+import { ThemeContext, type ThemeContextValue } from "./theme-context";
 import {
-  DEFAULT_THEME_PREFERENCE,
   readThemePreference,
   resolveTheme,
-  writeThemePreference,
-  type ResolvedTheme,
   type ThemePreference,
+  writeThemePreference,
 } from "./theme-utils";
 
 const THEME_STORAGE_KEY = storageKey("theme");
 const DARK_MEDIA_QUERY = "(prefers-color-scheme: dark)";
-
-interface ThemeContextValue {
-  preference: ThemePreference;
-  resolved: ResolvedTheme;
-  setPreference: (next: ThemePreference) => void;
-}
-
-const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readSystemPrefersDark(): boolean {
   if (typeof window === "undefined" || !window.matchMedia) return false;
@@ -41,9 +23,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       THEME_STORAGE_KEY,
     ),
   );
-  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(
-    readSystemPrefersDark,
-  );
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(readSystemPrefersDark);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -76,19 +56,5 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [preference, resolved, setPreference],
   );
 
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  );
-}
-
-export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) {
-    return {
-      preference: DEFAULT_THEME_PREFERENCE,
-      resolved: "light",
-      setPreference: () => {},
-    };
-  }
-  return ctx;
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

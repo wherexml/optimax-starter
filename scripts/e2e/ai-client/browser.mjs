@@ -67,7 +67,7 @@ export async function verifyAiClientBrowser(task, {
     check('reads real seeded database assets', assets.length >= 12);
     await page.evaluate(() => {
       window.__aiPort = { original: window.fetch, calls: [] };
-      window.fetch = async function (...args) {
+      window.fetch = async (...args) => {
         const response = await window.__aiPort.original.apply(window, args);
         if (String(args[0]).includes('/assets/agent/')) {
           window.__aiPort.calls.push({ path: String(args[0]), request: args[1]?.body ? JSON.parse(args[1].body) : null, status: response.status, response: await response.clone().json() });
@@ -76,7 +76,7 @@ export async function verifyAiClientBrowser(task, {
       };
     });
     await demo();
-    const state = await page.evaluate(() => ({ url: location.href, rows: [...document.querySelectorAll('tbody tr')].map(row => row.innerText), calls: window.__aiPort.calls }));
+    const state = await page.evaluate(() => ({ url: location.href, rows: [...document.querySelectorAll('tbody tr')].map(row => row.textContent), calls: window.__aiPort.calls }));
     result.callTrace = state.calls;
     const params = new URL(state.url).searchParams;
     check('tool changes URL stage and OR domains', params.get('stage') === '待复核' && JSON.parse(params.get('domain')).sort().join(',') === ['履约', '运营'].sort().join(','));
@@ -94,7 +94,7 @@ export async function verifyAiClientBrowser(task, {
     await start('[e2e:browser-auth] 只看待复核');
     await settled('error');
     check('upstream auth failure preserves filter and application session', await page.url() === beforeError && (await page.fetch('/console/me')).status === 200);
-    check('vendor error text is not rendered', !(await page.evaluate(() => document.body.innerText)).includes('VENDOR-BROWSER-SECRET'));
+    check('vendor error text is not rendered', !(await page.evaluate(() => document.body.textContent)).includes('VENDOR-BROWSER-SECRET'));
     await capture('upstream-error');
     await control('rules', { rules: [{ tag: 'browser-stop', phase: 'plan', action: { type: 'hold', holdId: 'browser-stop' } }] });
     const stopSequence = (await control('state')).seq;
@@ -125,7 +125,7 @@ export async function verifyAiClientBrowser(task, {
     await page.cdp('Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => undefined);
     await control('release', { all: true }).catch(() => undefined);
     result.fixtureTrace = (await control(`trace?sinceSeq=${afterSequence}`).catch(() => ({ records: [] }))).records;
-    await writeFile(`${evidenceDir}/results.json`, JSON.stringify(result, null, 2) + '\n');
+    await writeFile(`${evidenceDir}/results.json`, `${JSON.stringify(result, null, 2)}\n`);
   }
   return { status: result.status, checks: result.checks.length, evidenceDir, screenshots: result.screenshots };
 }

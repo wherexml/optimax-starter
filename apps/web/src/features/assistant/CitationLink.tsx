@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { type AgentCitation, isInternalPath } from "./api";
-import { stepDownAssistantWidth } from "./AssistantDrawer";
+import { stepDownAssistantWidth } from "./assistant-drawer-store";
 
 /** Opens the cited record in the main pane; steps down from fullscreen to narrow drawer without clearing wide preference. */
 export function useOpenCitation() {

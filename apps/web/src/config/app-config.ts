@@ -343,14 +343,14 @@ function flattenLeaves(): NavLeafItem[] {
 
 export type PageWidthTier = "narrow" | "standard" | "wide";
 
-const NARROW_PATHS = new Set(["/settings", "/system", "/permissions"]);
-const WIDE_PATHS = new Set(["/assets", "/accounts", "/audit"]);
+const NARROW_PATHS = new Set(["/settings", "/permissions"]);
+const WIDE_PATHS = new Set(["/assets", "/accounts", "/audit", "/system"]);
 
 /**
- * 按页面原型分级约束超大屏内容宽度（笔记本/标准屏仍自然铺满）：
- * - narrow (1080px): 表单配置与权限矩阵页，防止单行输入框拉宽过米
+ * 按页面原型分级约束超大屏内容宽度（全站统一左对齐贴齐侧栏基准轴，不居中跳动）：
+ * - narrow (1080px): 表单配置与权限矩阵页，防止单行输入框拉宽过长
  * - standard (1560px): 总览仪表盘、可视化详情与组件演示页，维持图表最佳长宽比
- * - wide (1840px): 高密度数据台账列表页，配合窄列定宽避免行扫视串行
+ * - wide (1840px): 高密度数据台账列表与含宽表的系统配置页（系统配置内的表单面板内部单独限宽 1080px）
  */
 export function getPageWidthTier(pathname: string): PageWidthTier {
   if (NARROW_PATHS.has(pathname)) return "narrow";

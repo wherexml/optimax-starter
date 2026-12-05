@@ -14,7 +14,7 @@ export async function verifyNotifications(
 
   const check = (name, ok, detail) => {
     checks.push({ name, status: ok ? 'PASS' : 'FAIL', ...(detail ? { detail } : {}) });
-    assert.ok(ok, `${name}${detail ? ': ' + JSON.stringify(detail) : ''}`);
+    assert.ok(ok, `${name}${detail ? `: ${JSON.stringify(detail)}` : ''}`);
   };
 
   async function capture(name) {

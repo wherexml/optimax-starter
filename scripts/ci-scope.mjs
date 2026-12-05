@@ -89,7 +89,7 @@ if (process.argv[2] === "--check") {
   const output =
     process.env.CI_SCOPE_REPORT ||
     path.join(process.env.RUNNER_TEMP || ".", "ci-scope.json");
-  writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
+  writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`);
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, `full=${report.full}\n`);
   }

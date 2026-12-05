@@ -56,16 +56,13 @@ import { computeSidebarExpandedWidth } from "@/features/navigation/sidebar-layou
 import { useGlobalShortcuts } from "@/features/navigation/useGlobalShortcuts";
 import { useSidebarGlide } from "@/features/navigation/useSidebarGlide";
 import { WorkspaceRefresh } from "@/features/refresh/WorkspaceRefresh";
-import { useTheme } from "@/features/theme/ThemeProvider";
+import { useTheme } from "@/features/theme/theme-context";
 import { request } from "../console-client";
 
 // @starter:agent-start
 import "@/features/assistant/ui-agent-bridge";
-import {
-  AssistantDock,
-  SidebarAssistantTrigger,
-  useAssistantQuickAction,
-} from "@/features/assistant/AssistantDrawer";
+import { AssistantDock, SidebarAssistantTrigger } from "@/features/assistant/AssistantDrawer";
+import { useAssistantQuickAction } from "@/features/assistant/assistant-drawer-store";
 // @starter:agent-end
 
 import "../index.css";

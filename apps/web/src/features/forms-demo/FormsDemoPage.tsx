@@ -2,13 +2,14 @@ import { ContentRefresh } from "@optimax-starter/ui/components/content-refresh";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Pencil, Plus, RotateCw } from "lucide-react";
+import { Pencil, Play, Plus, RotateCw, Square } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FilterBar, type FilterField } from "@/components/filters/FilterBar";
 import { DataTable } from "@/components/table/DataTable";
 import { TableExportMenu } from "@/components/table/TableExportMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CanvasShell } from "@/components/ui/canvas-shell";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { FieldCharCount, FieldHint, FieldLabelRow, FieldLayout } from "@/components/ui/field";
 import { ClearableInput, CopyableInput } from "@/components/ui/input-group";
@@ -17,6 +18,7 @@ import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-selec
 import { NumberInput } from "@/components/ui/number-input";
 import { PageHeader } from "@/components/ui/page-header";
 import { PasswordInput } from "@/components/ui/password-input";
+import { Progress, SegmentedProgress } from "@/components/ui/progress";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SwitchField } from "@/components/ui/switch";
 import { TagInput } from "@/components/ui/tag-input";
@@ -147,25 +149,30 @@ export function FormsDemoPage() {
       {
         accessorKey: "name",
         header: "策略名称",
+        meta: { className: "min-w-[168px] whitespace-nowrap" },
         cell: (c) => <span className="font-medium">{String(c.getValue())}</span>,
       },
       {
         accessorKey: "mode",
         header: "接入方式",
+        meta: { className: "whitespace-nowrap" },
         cell: (c) => <Badge variant="brand">{MODE_LABELS[c.getValue() as ConnectorMode]}</Badge>,
       },
       {
         accessorKey: "owner",
         header: "责任团队",
+        meta: { className: "whitespace-nowrap" },
       },
       {
         accessorKey: "domains",
         header: "覆盖业务域",
+        meta: { className: "whitespace-nowrap" },
         cell: (c) => (c.getValue() as string[]).join("、"),
       },
       {
         accessorKey: "concurrency",
         header: "并发 / 周期",
+        meta: { className: "whitespace-nowrap" },
         cell: (c) => {
           const row = c.row.original;
           return (
@@ -287,7 +294,10 @@ export function FormsDemoPage() {
                 disabled={assetsQuery.isFetching}
                 onClick={() => void runRefresh(() => assetsQuery.refetch())}
               >
-                <RotateCw size={15} className={assetsQuery.isFetching ? "animate-spin" : undefined} />
+                <RotateCw
+                  size={15}
+                  className={assetsQuery.isFetching ? "animate-spin" : undefined}
+                />
               </Button>
               <TableExportMenu
                 disabled={!filteredPolicies.length}
@@ -319,6 +329,8 @@ export function FormsDemoPage() {
         />
 
         <StandaloneControlsShowcase domainOptions={domainOptions} ownerOptions={ownerOptions} />
+
+        <ProgressAndCanvasShowcase />
 
         <GlobalNotificationShowcase />
 
@@ -467,37 +479,39 @@ function StandaloneControlsShowcase({
           />
         </FieldLayout>
 
-        <FieldLayout>
-          <Label>分段单选</Label>
-          <SegmentedControl
-            label="示例接入模式"
-            value={mode}
-            onValueChange={setMode}
-            options={CONNECTOR_MODES}
-          />
-        </FieldLayout>
+        <div className="cq-span-full cq-grid-2 gap-4">
+          <FieldLayout>
+            <Label>分段单选</Label>
+            <SegmentedControl
+              label="示例接入模式"
+              value={mode}
+              onValueChange={setMode}
+              options={CONNECTOR_MODES}
+            />
+          </FieldLayout>
 
-        <FieldLayout className="cq-span-2-md">
-          <FieldLabelRow>
-            <Label htmlFor="showcase-tags">多值胶囊标签输入</Label>
-            <FieldCharCount current={tags.length} max={8} />
-          </FieldLabelRow>
-          <TagInput
-            id="showcase-tags"
-            value={tags}
-            onValueChange={setTags}
-            maxTags={8}
-            validateTag={validateScopeTag}
-            onRejectTag={setTagErr}
-          />
-          {tagErr ? (
-            <p role="alert" className="m-0 text-xs font-medium leading-[18px] text-destructive">
-              {tagErr}
-            </p>
-          ) : (
-            <FieldHint>输入后按 Enter 或逗号生成标签，Backspace 删除末项</FieldHint>
-          )}
-        </FieldLayout>
+          <FieldLayout>
+            <FieldLabelRow>
+              <Label htmlFor="showcase-tags">多值胶囊标签输入</Label>
+              <FieldCharCount current={tags.length} max={8} />
+            </FieldLabelRow>
+            <TagInput
+              id="showcase-tags"
+              value={tags}
+              onValueChange={setTags}
+              maxTags={8}
+              validateTag={validateScopeTag}
+              onRejectTag={setTagErr}
+            />
+            {tagErr ? (
+              <p role="alert" className="m-0 text-xs font-medium leading-[18px] text-destructive">
+                {tagErr}
+              </p>
+            ) : (
+              <FieldHint>输入后按 Enter 或逗号生成标签，Backspace 删除末项</FieldHint>
+            )}
+          </FieldLayout>
+        </div>
 
         <div className="cq-span-full">
           <SwitchField
@@ -509,6 +523,193 @@ function StandaloneControlsShowcase({
         </div>
       </div>
     </section>
+  );
+}
+
+const CANVAS_DEMO_SCENES = {
+  pipeline: {
+    label: "数据管道",
+    nodes: [
+      { id: "n1", kind: "输入", name: "采购订单表", x: 36, y: 74 },
+      { id: "n2", kind: "转换", name: "字段清洗映射", x: 268, y: 74 },
+      { id: "n3", kind: "输出", name: "资产主表", x: 500, y: 74 },
+    ],
+  },
+  topology: {
+    label: "资产拓扑",
+    nodes: [
+      { id: "t1", kind: "上游", name: "网关入口", x: 36, y: 74 },
+      { id: "t2", kind: "核心", name: "税务发票中台", x: 268, y: 74 },
+      { id: "t3", kind: "下游", name: "指标血缘仓", x: 500, y: 74 },
+    ],
+  },
+} as const;
+
+type CanvasDemoScene = keyof typeof CANVAS_DEMO_SCENES;
+
+function ProgressAndCanvasShowcase() {
+  const [pct, setPct] = useState(68);
+  const [scene, setScene] = useState<CanvasDemoScene>("pipeline");
+  const [runningStep, setRunningStep] = useState<number | null>(null);
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearInterval(timerRef.current), []);
+
+  const activeNodes = CANVAS_DEMO_SCENES[scene].nodes;
+  const isRunning = runningStep !== null;
+  const runPct =
+    runningStep === null ? 0 : Math.round(((runningStep + 1) / activeNodes.length) * 100);
+
+  const toggleRun = () => {
+    if (isRunning) {
+      window.clearInterval(timerRef.current);
+      setRunningStep(null);
+      return;
+    }
+    let step = 0;
+    setRunningStep(0);
+    timerRef.current = window.setInterval(() => {
+      step += 1;
+      if (step >= activeNodes.length) {
+        window.clearInterval(timerRef.current);
+        setRunningStep(null);
+        return;
+      }
+      setRunningStep(step);
+    }, 700);
+  };
+
+  return (
+    <div className="cq-grid-2 gap-4">
+      <section className="panel flex flex-col gap-3" aria-label="进度条组件速查">
+        <div className="panel-head mb-0">
+          <div className="panel-head-left">
+            <h2>Progress 进度条速查</h2>
+            <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={pct}
+                aria-label="预览进度百分比"
+                onChange={(e) => setPct(Number(e.target.value))}
+                className="w-24 accent-primary"
+              />
+              <span className="w-8 font-medium text-foreground tabular-nums">{pct}%</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-lg border-[0.5px] border-border bg-[var(--surface-subtle)] p-3.5">
+          <Progress label="品牌默认（md 6px）" value={pct} showValue />
+          <Progress label="限流重试（warning）" value={54} tone="warning" meta="剩余重试 2 次" />
+          <Progress label="执行失败（danger）" value={34} tone="danger" meta="第 34,210 行中断" />
+          <Progress label="不确定态（排队等待）" indeterminate meta="分配 Worker 中" />
+          <SegmentedProgress
+            label="多段堆叠（批量导入）"
+            meta="成功 78% 跳过 12% 失败 4%"
+            total={10000}
+            showLegend
+            segments={[
+              { key: "ok", label: "已导入", value: 7800, tone: "brand" },
+              { key: "skip", label: "重名跳过", value: 1200, tone: "warning" },
+              { key: "fail", label: "校验失败", value: 400, tone: "danger" },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2" aria-label="CanvasShell 全屏容器速查">
+        <CanvasShell
+          ariaLabel="CanvasShell 交互速查"
+          viewportClassName="h-[248px]"
+          enableShortcut={false}
+          switcher={
+            <SegmentedControl
+              label="画布示例场景"
+              size="sm"
+              value={scene}
+              onValueChange={(next) => {
+                window.clearInterval(timerRef.current);
+                setRunningStep(null);
+                setScene(next);
+              }}
+              options={[
+                { value: "pipeline", label: "数据管道" },
+                { value: "topology", label: "资产拓扑" },
+              ]}
+              className="w-auto min-w-[144px]"
+            />
+          }
+          primaryActions={
+            <Button type="button" size="xs" onClick={toggleRun}>
+              {isRunning ? <Square className="size-3 fill-current" /> : <Play className="size-3" />}
+              {isRunning ? "停止" : "试运行"}
+            </Button>
+          }
+          status={
+            isRunning ? (
+              <Progress
+                layout="inline"
+                size="sm"
+                value={runPct}
+                showValue
+                className="w-32"
+                ariaLabel="试运行进度"
+              />
+            ) : (
+              <span>3 节点 2 连线</span>
+            )
+          }
+        >
+          <svg
+            viewBox="0 0 700 220"
+            className="block h-full w-full"
+            aria-label={CANVAS_DEMO_SCENES[scene].label}
+          >
+            <defs>
+              <pattern id="forms-demo-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1" fill="var(--border)" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#forms-demo-dots)" />
+            <path
+              d="M 200 108 C 234 108, 234 108, 268 108"
+              fill="none"
+              stroke={runningStep !== null && runningStep >= 1 ? "var(--primary)" : "var(--border)"}
+              strokeWidth="1.75"
+            />
+            <path
+              d="M 432 108 C 466 108, 466 108, 500 108"
+              fill="none"
+              stroke={runningStep !== null && runningStep >= 2 ? "var(--primary)" : "var(--border)"}
+              strokeWidth="1.75"
+            />
+            {activeNodes.map((node, idx) => {
+              const active = runningStep === idx;
+              return (
+                <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
+                  <rect
+                    width="164"
+                    height="68"
+                    rx="8"
+                    fill="var(--card)"
+                    stroke={active ? "var(--primary)" : "var(--border)"}
+                    strokeWidth={active ? "1.5" : "0.75"}
+                  />
+                  <text x="14" y="26" fontSize="12" fill="var(--muted-foreground)">
+                    {node.kind}
+                  </text>
+                  <text x="14" y="48" fontSize="13" fontWeight="600" fill="var(--foreground)">
+                    {node.name}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </CanvasShell>
+      </section>
+    </div>
   );
 }
 
@@ -674,32 +875,34 @@ function SkeletonRefreshShowcase() {
   return (
     <section className="panel" aria-label="骨架屏与内容刷新速查">
       <div className="panel-head">
-        <h2>骨架屏与内容刷新速查</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => triggerTimedPreview("dashboard")}
-          >
-            预览概览骨架屏
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => triggerTimedPreview("table")}
-          >
-            预览表格骨架屏
-          </Button>
-          <Button
-            type="button"
-            variant={pinned ? "default" : "outline"}
-            size="sm"
-            onClick={togglePinned}
-          >
-            {pinned ? "收拢恢复" : "常驻检视"}
-          </Button>
+        <div className="panel-head-left">
+          <h2>骨架屏与内容刷新速查</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => triggerTimedPreview("dashboard")}
+            >
+              预览概览骨架屏
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => triggerTimedPreview("table")}
+            >
+              预览表格骨架屏
+            </Button>
+            <Button
+              type="button"
+              variant={pinned ? "default" : "outline"}
+              size="sm"
+              onClick={togglePinned}
+            >
+              {pinned ? "收拢恢复" : "常驻检视"}
+            </Button>
+          </div>
         </div>
       </div>
 

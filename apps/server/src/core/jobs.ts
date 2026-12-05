@@ -109,7 +109,7 @@ export type JobContext = {
 export type HandlerOutcome = {
   result: Record<string, unknown>;
   /** Runs inside the same transaction that marks the job succeeded. */
-  finalize?: (tx: Tx) => Promise<Record<string, unknown> | void>;
+  finalize?: (tx: Tx) => Promise<Record<string, unknown>> | Promise<void>;
   /** Storage keys to delete if finalisation fails or the job was cancelled meanwhile. */
   cleanupKeys?: string[];
   /** Replaces the stored payload on success (e.g. drop large CSV bodies). */

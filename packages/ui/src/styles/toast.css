@@ -344,10 +344,12 @@
   .om-toast-action,
   .om-toast-cancel,
   .om-toast-close {
+    /* biome-ignore lint/complexity/noImportantStyles: a11y reduced-motion override */
     transition: none !important;
   }
 
   .om-toast-spin {
+    /* biome-ignore lint/complexity/noImportantStyles: a11y reduced-motion override */
     animation: none !important;
   }
 }

@@ -32,7 +32,7 @@ export type AuthorizationKind =
  * authoritative: on failure the request is rejected and NEVER falls back to the session cookie.
  */
 export function parseAuthorization(header: string | undefined | null): AuthorizationKind {
-  if (!header || !header.trim()) return { kind: "none" };
+  if (!header?.trim()) return { kind: "none" };
   // Any header whose scheme is Bearer is authoritative, even when the credential is missing or
   // malformed ("Bearer", "Bearer a b"): it is rejected later instead of reaching the cookie path.
   const match = /^\s*bearer(?:\s+([\s\S]*?))?\s*$/i.exec(header);

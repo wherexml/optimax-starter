@@ -19,7 +19,7 @@ import {
   isInternalPath,
   mapAgentError,
 } from "./api";
-import { stepDownAssistantWidth } from "./AssistantDrawer";
+import { stepDownAssistantWidth } from "./assistant-drawer-store";
 import { AgentLoadingState } from "./beautiful-pi/AgentLoadingState";
 import { ChatMinimap } from "./beautiful-pi/ChatMinimap";
 import { buildConversationReferencePrompt } from "./beautiful-pi/composer";

@@ -27,12 +27,11 @@ import { PageTabs, PageTabsPanel } from "@/components/ui/page-tabs";
 import { toast } from "@/components/ui/toast";
 import { APP_CONFIG } from "@/config/app-config";
 import { request } from "@/console-client";
-import { hasPermission, useAccount } from "@/features/auth/session";
-import { useContentRefresh } from "@/features/refresh/WorkspaceRefresh";
-
 // @starter:agent-start
 import { AiModelSettingsCard } from "@/features/assistant/AiModelSettingsCard";
 // @starter:agent-end
+import { hasPermission, useAccount } from "@/features/auth/session";
+import { useContentRefresh } from "@/features/refresh/WorkspaceRefresh";
 
 import { JobsTab } from "./JobsTab";
 import { parseSystemSearch, SYSTEM_TAB_ITEMS } from "./search";
@@ -164,8 +163,7 @@ export function SystemPage() {
   const hasDirtyChanges = dirtyIds.length > 0;
   const allDirtyValid =
     hasDirtyChanges && dirtyIds.every((id) => sectionStates[id]?.valid !== false);
-  const anyPending =
-    applying || Object.values(sectionStates).some((state) => state.pending);
+  const anyPending = applying || Object.values(sectionStates).some((state) => state.pending);
 
   const applyAll = useCallback(async () => {
     if (!hasDirtyChanges || !allDirtyValid || anyPending) return;
@@ -291,26 +289,30 @@ export function SystemPage() {
         }}
       >
         <PageTabsPanel value="status">
-          <StatusControlPanel
-            query={statusQuery}
-            timeZone={activeTimezone}
-            sessionTtlLabel={activeSessionTtlLabel}
-          />
+          <div className="max-w-[1080px]">
+            <StatusControlPanel
+              query={statusQuery}
+              timeZone={activeTimezone}
+              sessionTtlLabel={activeSessionTtlLabel}
+            />
+          </div>
         </PageTabsPanel>
         <PageTabsPanel value="settings">
-          <BaseSettingsPanel
-            query={settingsQuery}
-            canManageSettings={canManageSettings}
-            registerSection={registerSection}
-          />
-          {/* @starter:agent-start */}
-          <div className="mt-4">
-            <AiModelSettingsCard
+          <div className="max-w-[1080px]">
+            <BaseSettingsPanel
+              query={settingsQuery}
               canManageSettings={canManageSettings}
               registerSection={registerSection}
             />
+            {/* @starter:agent-start */}
+            <div className="mt-4">
+              <AiModelSettingsCard
+                canManageSettings={canManageSettings}
+                registerSection={registerSection}
+              />
+            </div>
+            {/* @starter:agent-end */}
           </div>
-          {/* @starter:agent-end */}
         </PageTabsPanel>
         <PageTabsPanel value="jobs">{canReadJobs ? <JobsTab /> : null}</PageTabsPanel>
       </PageTabs>
@@ -465,8 +467,7 @@ function BaseSettingsPanel({
 
   const settings = query.data;
   const tzChanged = Boolean(settings && timezone && timezone !== settings.timezone);
-  const parsedTtl =
-    sessionTtlInput === "" ? null : normalizeSessionTtlHours(sessionTtlInput);
+  const parsedTtl = sessionTtlInput === "" ? null : normalizeSessionTtlHours(sessionTtlInput);
   const ttlChanged = Boolean(settings && sessionTtlInput !== settings.sessionTtlHours);
   const dirty = tzChanged || ttlChanged;
   const ttlInvalid = settings !== undefined && parsedTtl === null;

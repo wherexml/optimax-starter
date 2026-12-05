@@ -13,7 +13,7 @@ import { APP_CONFIG } from "@/config/app-config";
 import type { Account } from "@/console-client";
 import { hasPermission, useAccount } from "@/features/auth/session";
 import { AssistantBrandMark } from "./AssistantBrandMark";
-import { type AssistantRequest, useAssistantAvailability } from "./AssistantDrawer";
+import { type AssistantRequest, useAssistantAvailability } from "./assistant-drawer-store";
 import type { AgentCitation, AgentScope, AgentStatusResponse } from "./api";
 import { BranchNavigator } from "./beautiful-pi/BranchNavigator";
 import { Conversation } from "./Conversation";

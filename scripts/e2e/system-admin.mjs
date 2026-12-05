@@ -43,7 +43,7 @@ export async function verifySystemAdmin(
   async function apiCall(method, path, body) {
     return page.evaluate(
       async ({ m, p, b }) => {
-        const res = await fetch("/console" + p, {
+        const res = await fetch(`/console${p}`, {
           method: m,
           headers: m === "GET" ? {} : { "Content-Type": "application/json" },
           body: b === undefined ? undefined : JSON.stringify(b),
@@ -208,7 +208,7 @@ export async function verifySystemAdmin(
     const permInitial = await page.evaluate(() => {
       const saTag = document.querySelector('[data-perm-tag="超级管理员-系统权限-全部权限"]');
       const overviewNoOp = document.querySelector('[data-perm-tag="成员-概览-无操作项"]');
-      const bodyText = document.querySelector("main")?.innerText ?? "";
+      const bodyText = document.querySelector("main")?.textContent ?? "";
       const tooltipText =
         document.querySelector('[data-slot="tooltip-content"]')?.textContent?.trim() ?? "";
       return {
@@ -289,7 +289,7 @@ export async function verifySystemAdmin(
       const st = selected ? getComputedStyle(selected) : null;
       const tabs = document.querySelector(".page-tabs-scroll")?.getBoundingClientRect();
       const panel = document.querySelector('[role="tabpanel"]')?.getBoundingClientRect();
-      const bodyText = document.querySelector("main")?.innerText ?? "";
+      const bodyText = document.querySelector("main")?.textContent ?? "";
       return {
         tabLabel: selected?.textContent?.trim(),
         underline: st?.borderBottomWidth,

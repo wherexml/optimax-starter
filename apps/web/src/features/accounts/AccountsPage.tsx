@@ -107,7 +107,7 @@ export function AccountsPage() {
   });
   const refresh = () => cache.invalidateQueries({ queryKey: ["accounts"] });
   const enable = useMutation({
-    mutationFn: (row: Account) => request("/accounts/" + row.id, "PATCH", { active: true }),
+    mutationFn: (row: Account) => request(`/accounts/${row.id}`, "PATCH", { active: true }),
     onSuccess: async (_d, row) => {
       await refresh();
       toast.success(`已启用 ${row.name}`);

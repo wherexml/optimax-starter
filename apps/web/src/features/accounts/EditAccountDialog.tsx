@@ -102,7 +102,7 @@ export function EditAccountDialog({
       const nextCompany = (values.company ?? "").trim();
       if (nextCompany !== (account.company ?? "")) body.company = nextCompany;
       return Object.keys(body).length
-        ? request<Account>("/accounts/" + account.id, "PATCH", body)
+        ? request<Account>(`/accounts/${account.id}`, "PATCH", body)
         : Promise.resolve(null);
     },
     onSuccess: async (result, values) => {

@@ -511,7 +511,7 @@ export function isEmailVerified(claims: Partial<IdTokenClaims>): boolean {
 
 /** Only same-origin relative paths are accepted as post-login redirects. */
 export function safeRedirectPath(raw: string | undefined | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/";
+  if (!raw?.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/";
   if (raw.length > 512 || /[\u0000-\u001f]/.test(raw)) return "/";
   return raw;
 }

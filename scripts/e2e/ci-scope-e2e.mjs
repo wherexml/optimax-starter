@@ -121,7 +121,7 @@ try {
   results.push({ scenario: "workflow_dispatch_fail_closed_full", status: "PASS" });
 
   if (process.env.CI_SCOPE_E2E_REPORT) {
-    writeFileSync(process.env.CI_SCOPE_E2E_REPORT, JSON.stringify({ status: "PASS", results }, null, 2) + "\n");
+    writeFileSync(process.env.CI_SCOPE_E2E_REPORT, `${JSON.stringify({ status: "PASS", results }, null, 2)}\n`);
   }
   console.log("PASS ci-scope-e2e:", results.map((r) => r.scenario).join(", "));
 } finally {

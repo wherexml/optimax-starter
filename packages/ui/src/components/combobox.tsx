@@ -86,7 +86,7 @@ const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
       if (nextOpen) {
         setQuery("");
         const currentIdx = options.findIndex((o) => o.value === value && !o.disabled);
-        setActiveIndex(currentIdx >= 0 ? currentIdx : 0);
+        setActiveIndex(Math.max(currentIdx , 0));
       }
     };
 

@@ -14,7 +14,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Copy } from "lucide-react";
+import { ChevronDown, Copy } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { AuditDiffView } from "@/components/audit/AuditDiffView";
 import { buildAuditDiffRows, createAuditDiffContext } from "@/components/audit/audit-diff-utils";
@@ -545,8 +545,10 @@ export function AuditPage() {
             <DetailField label="操作时间">
               <span className="tabular-nums">{formatter.format(new Date(detailEntry.at))}</span>
             </DetailField>
-            <DetailField label="操作编码">
-              <span className="font-mono text-xs text-muted-foreground">{detailEntry.action}</span>
+            <DetailField label="操作来源">
+              <span>
+                {ACTOR_SOURCE_LABELS[(detailEntry.actorSource as ActorSource) ?? "human"] ?? "人工"}
+              </span>
             </DetailField>
             <DetailField label="操作人">
               <span>{detailEntry.actorName}</span>
@@ -581,32 +583,46 @@ export function AuditPage() {
             )}
           </DetailSection>
 
-          <DetailSection title="脱敏详情（JSON）">
-            <div className="flex flex-col gap-2 sm:col-span-2">
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() => {
-                    if (!navigator.clipboard?.writeText) {
-                      toast.error("当前环境不支持自动复制");
-                      return;
-                    }
-                    void navigator.clipboard
-                      .writeText(formattedDetailJson)
-                      .then(() => toast.success("已复制详情 JSON"))
-                      .catch(() => toast.error("当前环境不支持自动复制"));
-                  }}
-                >
-                  <Copy size={12} aria-hidden="true" />
-                  <span>复制 JSON</span>
-                </Button>
+          <DetailSection title="技术详情（脱敏）">
+            <details className="group sm:col-span-2">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md border-[0.5px] border-border bg-[var(--surface-subtle)] px-3 py-2 text-xs text-muted-foreground select-none transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <span>展开操作编码与脱敏 JSON</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className="shrink-0 transition-transform duration-150 group-open:rotate-180"
+                />
+              </summary>
+              <div className="mt-2 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    操作编码：
+                    <code className="ml-1 font-mono text-foreground">{detailEntry.action}</code>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => {
+                      if (!navigator.clipboard?.writeText) {
+                        toast.error("当前环境不支持自动复制");
+                        return;
+                      }
+                      void navigator.clipboard
+                        .writeText(formattedDetailJson)
+                        .then(() => toast.success("已复制详情 JSON"))
+                        .catch(() => toast.error("当前环境不支持自动复制"));
+                    }}
+                  >
+                    <Copy size={12} aria-hidden="true" />
+                    <span>复制 JSON</span>
+                  </Button>
+                </div>
+                <pre className="m-0 max-h-72 overflow-auto rounded-md border-[0.5px] border-border bg-[var(--surface-subtle)] p-3 font-mono text-xs leading-5 text-foreground">
+                  {formattedDetailJson}
+                </pre>
               </div>
-              <pre className="m-0 max-h-72 overflow-auto rounded-md border-[0.5px] border-border bg-[var(--surface-subtle)] p-3 font-mono text-xs leading-5 text-foreground">
-                {formattedDetailJson}
-              </pre>
-            </div>
+            </details>
           </DetailSection>
         </DetailDrawer>
       )}

@@ -10,7 +10,7 @@ import {
   verifyFeishuCode,
   type FeishuConfig,
 } from "./feishu";
-import { OidcError } from "./oidc";
+import type { OidcError } from "./oidc";
 
 const BASE_ENV: NodeJS.ProcessEnv = {
   AUTH_FEISHU_ENABLED: "true",

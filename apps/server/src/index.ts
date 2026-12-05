@@ -150,7 +150,7 @@ if (!webDist) {
 } else {
   app.get("/*", async (c) => {
     const reqPath = c.req.path === "/" ? "/index.html" : c.req.path;
-    const candidate = path.resolve(webDist, "." + reqPath);
+    const candidate = path.resolve(webDist, `.${reqPath}`);
     if (!candidate.startsWith(webDist + path.sep) && candidate !== webDist) {
       return c.text("Forbidden", 403);
     }

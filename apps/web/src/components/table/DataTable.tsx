@@ -12,11 +12,11 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
 import { useVirtualViewport } from "@/hooks/useVirtualViewport";
+import { cn } from "@/lib/utils";
 import { ColumnSettings } from "./ColumnSettings";
 import { hasVisibleDataColumn } from "./column-settings-utils";
 import { DataTablePagination } from "./DataTablePagination";
@@ -203,17 +203,17 @@ export function DataTable<T extends { id: number }>({
     if (columnId === "select") return cn("w-11 min-w-11 max-w-11", customClass);
     if (columnId === "action" || columnId === "actions") {
       return cn(
-        "w-[1%] whitespace-nowrap sticky right-0",
+        "w-[1%] whitespace-nowrap sm:sticky sm:right-0",
         isHeader
-          ? "z-20 bg-[var(--surface-subtle)]"
-          : "z-10 bg-card group-hover/row:bg-[var(--surface-subtle)] group-data-[state=selected]/row:bg-accent",
+          ? "sm:z-20 sm:bg-[var(--surface-subtle)]"
+          : "sm:z-10 sm:bg-card sm:group-hover/row:bg-[var(--surface-subtle)] sm:group-data-[state=selected]/row:bg-accent",
         canScrollRight
           ? isHeader
-            ? "shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] dark:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)]"
-            : "shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] group-last/row:shadow-[-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] dark:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)] dark:group-last/row:shadow-[-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)]"
+            ? "sm:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] sm:dark:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)]"
+            : "sm:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] sm:group-last/row:shadow-[-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] sm:dark:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)] sm:dark:group-last/row:shadow-[-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)]"
           : isHeader
-            ? "shadow-[inset_0_-0.5px_0_var(--hairline)]"
-            : "shadow-[inset_0_-0.5px_0_var(--hairline)] group-last/row:shadow-none",
+            ? "sm:shadow-[inset_0_-0.5px_0_var(--hairline)]"
+            : "sm:shadow-[inset_0_-0.5px_0_var(--hairline)] sm:group-last/row:shadow-none",
         customClass,
       );
     }

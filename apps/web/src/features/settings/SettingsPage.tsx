@@ -35,7 +35,7 @@ import {
 } from "@/console-client";
 import { getRoleLabel, useAccount } from "@/features/auth/session";
 import { formatUserAgent } from "@/features/auth/session-utils";
-import { useTheme } from "@/features/theme/ThemeProvider";
+import { useTheme } from "@/features/theme/theme-context";
 import type { ThemePreference } from "@/features/theme/theme-utils";
 import { ApiTokensCard } from "./ApiTokensCard";
 import { useUnsavedGuard } from "./useUnsavedGuard";

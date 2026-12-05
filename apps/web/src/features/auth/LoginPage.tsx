@@ -209,8 +209,8 @@ export function LoginPage() {
                 className={cn(
                   "mt-6 flex items-start gap-3 rounded-lg border p-3",
                   notice.tone === "error"
-                    ? "border-red-200 bg-red-50 text-red-800"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-800",
+                    ? "border-[color-mix(in_srgb,var(--destructive)_28%,white)] bg-[color-mix(in_srgb,var(--destructive)_8%,white)] text-[var(--destructive)]"
+                    : "border-[color-mix(in_srgb,var(--primary)_28%,white)] bg-[color-mix(in_srgb,var(--primary)_8%,white)] text-[var(--primary)]",
                 )}
               >
                 {notice.tone === "error" ? (
@@ -310,7 +310,7 @@ export function LoginPage() {
                   <div
                     role="alert"
                     aria-live="polite"
-                    className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"
+                    className="flex gap-3 rounded-lg border border-[color-mix(in_srgb,var(--destructive)_28%,white)] bg-[color-mix(in_srgb,var(--destructive)_8%,white)] p-3 text-[var(--destructive)]"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <div>

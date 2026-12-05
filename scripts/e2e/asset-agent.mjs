@@ -30,7 +30,7 @@ export async function verifyAssetAgent(task, { evidenceDir, pageLabel = 'p1', ba
       url: location.href,
       status: document.querySelector('[data-asset-agent-status]')?.textContent,
       kind: document.querySelector('[data-asset-agent-status]')?.getAttribute('data-asset-agent-status'),
-      rows: [...document.querySelectorAll('tbody tr')].map(row => row.innerText),
+      rows: [...document.querySelectorAll('tbody tr')].map(row => row.textContent),
       calls: window.__assetAgentTrace.calls.splice(0),
     }));
     result.traces.push({ text, ...state });
@@ -61,7 +61,7 @@ export async function verifyAssetAgent(task, { evidenceDir, pageLabel = 'p1', ba
     const followup = await command('保留登记状态，把业务域改为采购');
     check('follow-up preserves state and changes domain', new URL(followup.url).searchParams.get('stage') === '待复核' && decodeURI(followup.url).includes('采购') && !decodeURI(followup.url).includes('履约'));
     await command('清空筛选，资产名称必须等于库存服务');
-    check('equals reuses existing matching semantics', new URL(await page.url()).searchParams.get('qOp') === 'equals' && await page.evaluate(() => document.querySelector('tbody')?.innerText.includes('库存服务')));
+    check('equals reuses existing matching semantics', new URL(await page.url()).searchParams.get('qOp') === 'equals' && await page.evaluate(() => document.querySelector('tbody')?.textContent.includes('库存服务')));
     const contains = await command('资产名称改为包含服务');
     check('contains replaces equals and uses real matching rows', new URL(contains.url).searchParams.get('q') === '服务' && !new URL(contains.url).searchParams.has('qOp') && contains.rows.length === assets.filter(asset => asset.name.includes('服务')).length);
     const beforeInvalid = await page.url();
