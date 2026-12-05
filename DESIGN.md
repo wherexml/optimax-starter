@@ -183,7 +183,7 @@ AI 智能助理面向两类人群，体验分层是强制红线，验收逐项�
   1. **上下文返回栏**：左上 `← 返回<列表>`（保留列表筛选、排序与分页 URL 参数），便于原位返回当前列表视图。
   2. **身份与动作标题区（`PageHeader`）**：编号胶囊 + 对象名称 `<h1>` + 状态 `Badge`，右侧聚合主要状态流转、编辑、删除及可选 AI 助理入口。
   3. **定量指标带（`KpiCard`）**：首屏给出 3–4 项同域/团队体量、达标率、待处理数或关联活动计数。
-  4. **主分析与档案双栏（基于 `.content` 容器查询 `.cq-split-12` / `.cq-split-12-tight` 按 `7:5` 分配；容器窄于 `1040px` 或移动端自动下沉堆叠）**：左侧 `cq-main-7`（7/12）承载高带宽拓扑图、影响面大图或交互画布；右侧 `cq-side-5` / `cq-side-stack` 承载纯中文双列档案、治理核查 `Tracker` 与 `DonutChart`/`BarList` 对标。双栏页、设置表单与分栏仪表盘统一使用 `.content` 容器查询类（`.cq-split-12`、`.cq-split-12-tight`、`.cq-main-8` / `.cq-side-4`、`.cq-main-7` / `.cq-side-5`、`.cq-col-6`、`.cq-cards-4`、`.cq-grid-2`、`.cq-grid-3`、`.cq-kpi-4`），避免写死视口断点 `xl:grid-cols-*` / `lg:grid-cols-*`，确保右侧打开智能助理抽屉或左侧菜单栏按内容扩宽至 `176px`–`224px`（`≤ 1440px` 笔记本屏上限 `192px`）时，正文栏位依据剩余宽度同步响应；打开右侧智能助理或视口宽度低于 `1320px`（回滞恢复阈值 `1360px`）时，桌面左侧导航自动临时收起为 `56px`，且不覆盖用户持久化偏好；移动端侧栏抽屉收紧为 `min(220px, 76vw)`；折叠态与超长截断菜单项由右侧即时 `Tooltip` 补充完整文案。
+  4. **主分析与档案双栏（基于 `.page` 容器查询 `.cq-split-12` / `.cq-split-12-tight` 按 `7:5` 分配；容器窄于 `1040px` 或移动端自动下沉堆叠）**：左侧 `cq-main-7`（7/12）承载高带宽拓扑图、影响面大图或交互画布；右侧 `cq-side-5` / `cq-side-stack` 承载纯中文双列档案、治理核查 `Tracker` 与 `DonutChart`/`BarList` 对标。全站主内容容器 `.page` 按页面语义分为三档居中最大宽度（`narrow: 1080px` 用于设置/配置/权限页、`standard: 1560px` 用于概览/详情/演示页、`wide: 1840px` 用于台账/列表/日志页），并直接作为 `@container main-content` 容器；双栏页、设置表单与分栏仪表盘统一使用 `.cq-*` 容器查询类（`.cq-split-12`、`.cq-split-12-tight`、`.cq-main-8` / `.cq-side-4`、`.cq-main-7` / `.cq-side-5`、`.cq-col-6`、`.cq-cards-4`、`.cq-grid-2`、`.cq-grid-3`、`.cq-span-2-md`、`.cq-span-full`、`.cq-kpi-4`），避免在容器栅格内混写视口断点 `sm:col-span-*` / `lg:grid-cols-*`，确保右侧打开智能助理抽屉或大屏封顶时正文栏位依据实际容器宽度同步响应；桌面左侧导航按内容自适应 `176px`–`224px`（`≤ 1440px` 笔记本屏上限 `192px`），仅在打开右侧智能助理或视口宽度低于 `1080px`（回滞恢复阈值 `1120px`）时自动临时收起为 `56px`，且不覆盖用户持久化偏好；移动端侧栏抽屉收紧为 `min(220px, 76vw)`；折叠态与超长截断菜单项由右侧即时 `Tooltip` 补充完整文案。
   5. **底部关联明细（`PageTabs`）**：挂载同域关联实体子表、附件凭证与操作审计时间线。
 - **字段标签可读性红线**：界面与审计摘要严禁直接裸露 camelCase / snake_case 代码键名或调试拼接串（例如 `infeasibleReason`、`vendorCount=1`）。所有字段与动作详情必须经前端语义映射字典转为自然中文；较长英文标识符或编码必须配合 `truncate`、独立分行或对齐栅格，禁止在窄列内逐字折行挤压。
 
@@ -296,10 +296,11 @@ small: { fontSize: '12px', fontWeight: '400', lineHeight: '18px' }
 | `spacing[2]` | `8px` | badge、按钮内部间距 |
 | `spacing[3]` | `12px` | 表格 cell、紧凑卡片 |
 | `spacing[4]` | `16px` | 默认组件间距 |
-| `spacing[6]` | `24px` | 卡片默认内边距（桌面内容区左右边距收紧为 `20px` 全宽流式） |
+| `spacing[6]` | `24px` | 卡片默认内边距（桌面内容区左右边距 `20px`，内层 `.page` 按页面分型限宽居中） |
 | `spacing[8]` | `32px` | 大区块间距 |
-| `sidebarWidth` | `208px` | Starter 浅色桌面侧栏 |
-| `sidebarCollapsedWidth` | `64px` | 折叠侧栏 |
+| `pageWidth` | `1080px / 1560px / 1840px` | 三档内容区最大宽度：`narrow`（配置/设置/权限）、`standard`（概览/详情/演示）、`wide`（数据台账/审计） |
+| `sidebarWidth` | `176px–224px` | Starter 浅色桌面侧栏（默认基准 `176px`，`≤ 1440px` 上限 `192px`） |
+| `sidebarCollapsedWidth` | `56px` | 折叠侧栏 |
 | `headerHeight` | `56px` | 顶部栏 |
 
 ### 对齐、边框、圆角与阴影
@@ -333,7 +334,7 @@ small: { fontSize: '12px', fontWeight: '400', lineHeight: '18px' }
 | Button | 主按钮每个区域最多一个；危险按钮必须二次确认；对齐 `shadcn/ui v4 / COSS` 规范：表单与弹窗默认按钮 `36px`（`default` / `h-9`），页面标题右侧操作与表格工具栏紧凑按钮统一 `32px`（`sm` / `icon-sm` / `h-8`，保持 `14px` 正文字号），独立登录主按钮 `40px`（`lg` / `h-10`） |
 | Input/Textarea | 默认 `36px`（`h-9`），与默认按钮同高；`0.5px` 细边加微阴影、柔和占位提示与无间隙一体式焦点光环（禁用 `outline-offset-2` 双层套框）；标签到输入控件固定 `8px` 间距（`flex flex-col gap-2`），必填 `*` 紧贴标签；复合前后缀、密码显隐/随机生成、只读复制、步进数值与多标签输入统一复用 `@optimax-starter/ui`；错误贴近字段，禁用态就近说明原因。参见[表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件) |
 | Select/Combobox | 默认 `36px`（表格工具栏筛选行内收紧为 `32px` / `h-8`），触发器边框、微阴影与焦点/展开光环与 `Input` 完全统一并带展开旋转指示箭头；使用贴近触发器的轻量浮层，选中项显示勾，长选项在列表中换行。大量选项使用可搜索的 `Combobox`，多选使用 `MultiSelect`，2–4 项互斥模式可用 `SegmentedControl`。参见[单选下拉](./FRONTEND.md#单选下拉)与[表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件) |
-| Dialog/AlertDialog | 采用标准三段式（固定 Header + `0.5px` 分隔线、独立滚动 Body `px-6 py-5`、固定 Footer + 置顶未保存拦截条）；**表单弹窗原则上采用单列纵向流式布局**（`md` 默认 `480px`、复杂长表单 `lg` `540px`、含预览表 `xl` `672px`），避免双列挤压与视线跳跃；说明仅在有必要解释影响时显示，不复述标题。样板见 `/demo/forms?dialog=create` |
+| Dialog/AlertDialog | 采用标准三段式（固定 Header + `0.5px` 分隔线、独立滚动 Body `px-6 py-5` + 动态上下滚动渐变提示、固定 Footer + 置顶未保存拦截条）；**表单弹窗原则上采用单列纵向流式布局**（`md` 默认 `480px`、复杂长表单 `lg` `540px`、含预览表 `xl` `672px`），避免双列挤压与视线跳跃；支持双轴视口自适应：低高度笔记本（`≤ 780px`）自动收紧弹窗垂直留白与字段间距、移动端（`< 640px`）贴底抽屉式展开且按钮等宽并排；说明仅在有必要解释影响时显示，不复述标题。样板见 `/demo/forms?dialog=create` |
 | Sheet / DetailDrawer | `DetailDrawer`（`DetailSection` + `DetailField`）仅承载 `≤ 10` 字段的轻量列表行右侧滑出速览：顶部 `actions` 操作栏对齐外部列表能力，底栏左下角 `navigation` 提供「上一个 / 下一个」记录切换；若包含图表、拓扑大图或超过 `10` 个字段，禁止使用抽屉，必须改为独立详情页（见 [详情承载选型](#详情承载选型独立详情页-vs-右侧抽屉)） |
 | Tabs | 用于同一对象视图切换，不用于跨业务导航 |
 | Table | 支持加载、空、错误、分页或滚动；采用中高密度布局（表头 `40px`、数据行默认 `44px`，用户可在列设置切换为紧凑 `36px`，紧凑表头同为 `36px`；行内操作按钮保持 `28px`；触控设备固定默认档） |
@@ -395,7 +396,7 @@ small: { fontSize: '12px', fontWeight: '400', lineHeight: '18px' }
 
 **样式来源（World Model，2026-11-16 核对源码）**
 
-- 侧栏不采用 World Model 样式：保留 Starter 的 208px 浅色底、灰色文字和浅蓝选中背景，菜单项保持 14px 正文字号，底部搜索/智能助理及用户姓名为 13px，分组小标与角色副标为 12px；分组间使用 0.5px 细分隔线与弱化色阶小标，左边缘统一 8px 内边距对齐；折叠（64px）、底部搜索、用户菜单与手机抽屉沿用原行为。
+- 侧栏不采用 World Model 样式：保留 Starter 的 `176px–224px` 浅色底、灰色文字和浅蓝选中背景，菜单项保持 14px 正文字号，底部搜索/智能助理及用户姓名为 13px，分组小标与角色副标为 12px；分组间使用 0.5px 细分隔线与弱化色阶小标，左边缘统一 8px 内边距对齐；折叠（`56px`）、底部搜索、用户菜单与手机抽屉沿用原行为。
 - `../optimax-worldmodel-demo/src/pages/governance/GovernanceTabs.tsx`：透明背景、2px 蓝色下划线、前景色选中文字，无胶囊或浮起白块。
 - `../optimax-worldmodel-demo/src/index.css`：World 的 `brand` 为 `#2f6fed`，仅在 `.page-tabs` 中映射为 `--tab-accent`；Starter 全局 `--primary` 保持 `#3e63dd`，不引入第二套组件库。UI SDK 继续提供键盘、ARIA 和 Agent 行为。
 - 新增页面级 Tab 不得退回圆角分段控件。World 项目保持只读，实际契约以本节和 Starter Demo 为准。
@@ -411,7 +412,7 @@ small: { fontSize: '12px', fontWeight: '400', lineHeight: '18px' }
 
 ## 9. 表格、筛选与数据展示
 
-- 表格第一列放对象身份，最后一列放操作。
+- 表格第一列放对象身份，最后一列放操作；勾选列锁定 `44px` 固定窄宽，操作列按内容收紧并支持窄屏横向滚动时右侧吸顶固定（`sticky right-0` + 动态左侧分割阴影），避免大屏拉伸空档或小屏滚出视口。
 - 数字右对齐，单位清楚；时间字段显示业务日期和时区。
 - 状态列用 badge 或短文案，不只靠颜色。
 - 行内操作不超过 3 个，更多放菜单。

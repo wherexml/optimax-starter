@@ -8,7 +8,7 @@ OptiMax Starter 是一个可直接运行的企业级管理后台脚手架：内�
 
 ## 近期更新亮点
 
-- **菜单栏内容自适应与全站容器查询栅格**：桌面侧栏宽度按品牌名与可见菜单内容在 `208px`–`264px` 区间弹性自适应（短菜单维持 `208px`，超长自动省略并按需弹出右侧即时 `Tooltip`），联动同步全屏智能助理左边界；打开智能助理或窄桌面（`< 1320px`）自动临时收起至 `64px` 图标轨并补全全量 `aria-label` 与右侧即时 `Tooltip`；主内容区统一迁移至 `.content` 容器查询（`.cq-cards-4` / `.cq-grid-3` / `.cq-split-12`），消除侧栏伸缩或展开抽屉时的卡片挤压。
+- **多屏自适应、三档页宽与容器查询栅格**：桌面侧栏宽度按品牌名与可见菜单内容在 `176px`–`224px` 区间弹性自适应（默认 `176px`，`≤ 1440px` 笔记本屏上限 `192px`，超长自动省略并按需弹出右侧即时 `Tooltip`），联动同步全屏智能助理左边界；仅在打开智能助理或窄桌面（`< 1080px`，回滞恢复 `1120px`）自动临时收起至 `56px` 图标轨并保留全量 `aria-label` 与右侧即时 `Tooltip`；主内容区按页面语义采用三档居中最大宽度（`narrow 1080px / standard 1560px / wide 1840px`）叠加 `.page` 容器查询（`.cq-cards-4` / `.cq-grid-3` / `.cq-split-12`），`DataTable` 支持勾选列定宽与右侧吸顶操作列，`FormDialog` 支持低高度笔记本紧凑节奏、动态滚动渐变提示与移动端贴底抽屉。
 - **可选 AI 智能助理、全域实体检索与客户端 WebMCP**：内置 `@optimax-starter/agent` 运行时与右侧可拖拽/正文全屏助理抽屉，支持网页端 AES-256-GCM 加密直配模型（零环境变量门禁，含测试连接与清空配置）、`/` 快捷指令、`@` 业务实体实时检索、跨轮引用继承、正文 `AS-*` 实体跳转芯片、写操作人工确认卡与 `createAgent` / WebMCP 桥接；`Cmd/Ctrl+K` 同步直达业务实体详情页；支持 `--no-agent` 一键完整剥离。
 - **UI SDK `0.1.0-beta.17` 底座收敛**：彻底移除 `@base-ui/react`，基于 `@ui-sdk/react` / `@ui-sdk/core` 统一封装 `tooltip`、`dropdown-menu`、`segmented-control`、`switch`、`slider`、`resizable`、`alert-dialog`、`command`、`trigger-menu` 与 `data-agent-confirm` 人工确认门禁。
 - **千级示例资产与 Canvas2D 超大图详情页**：幂等预置 1,000 条多业务域资产，新增台账顶部结构分析面板与 `/assets/$assetId` 独立可视化详情页（2400 x 1600 High-DPI Canvas2D 全域超大图、聚光灯子图与 5 层关联泳道）。
@@ -30,7 +30,7 @@ OptiMax Starter 是一个可直接运行的企业级管理后台脚手架：内�
 
 Demo 入口：[/demo/forms?dialog=create](http://127.0.0.1:38140/demo/forms?dialog=create)（三段式复杂表单弹窗、全套共享输入控件与右下角全局通知，详见 [表单弹窗 Demo](./apps/web/src/features/forms-demo/README.md)），登录账户均可访问。
 
-系统内置超级管理员（`super_admin`）、管理员（`admin`）和成员（`member`）三层角色及持久化模块权限矩阵。所有读写与 Agent 接口均在服务端按实时有效权限裁决，前端菜单隐藏与无权限路由回跳仅用于展示体验。侧栏遵循最多二级规范，桌面展开态随内容在 `208px`–`264px` 自适应并支持截断即时 `Tooltip`，打开智能助理或窄视口自动收起为 `64px` 图标轨（保留全量 `aria-label` 与右侧即时 `Tooltip`），移动端自动切换为抽屉；`Cmd/Ctrl+K` 打开快速导航支持页面与业务实体直达，右侧可选 AI 智能助理支持 `/` 指令、`@` 实体提及与流式工具协作（详见 [前端助理文档](./apps/web/src/features/assistant/README.md)）。
+系统内置超级管理员（`super_admin`）、管理员（`admin`）和成员（`member`）三层角色及持久化模块权限矩阵。所有读写与 Agent 接口均在服务端按实时有效权限裁决，前端菜单隐藏与无权限路由回跳仅用于展示体验。侧栏遵循最多二级规范，桌面展开态随内容在 `176px`–`224px` 自适应（`≤ 1440px` 上限 `192px`）并支持截断即时 `Tooltip`，打开智能助理或窄桌面（`< 1080px`）自动收起为 `56px` 图标轨（保留全量 `aria-label` 与右侧即时 `Tooltip`），移动端自动切换为抽屉；`Cmd/Ctrl+K` 打开快速导航支持页面与业务实体直达，右侧可选 AI 智能助理支持 `/` 指令、`@` 实体提及与流式工具协作（详见 [前端助理文档](./apps/web/src/features/assistant/README.md)）。
 
 ### 界面预览
 

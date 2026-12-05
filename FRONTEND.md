@@ -57,7 +57,8 @@
   - 遮罩使用轻量暖灰透明色 `rgb(24 24 22 / 0.38)` 配轻微背景模糊 `backdrop-blur-[2px]`，容器采用 `12px` 外圆角与 `0.5px` 边框，内嵌控件统一 `8px`（`rounded-md`）同心圆角。
   - **原则上采用单列纵向布局与匹配宽度**：弹窗表单默认单列流式排布（`flex flex-col gap-4`），避免双列栅格造成视线 Z 字跳跃与复合输入挤压。弹窗尺寸体系按内容分层：`sm`（`440px`，确认弹窗与极简表单）、`md`（`480px`，`FormDialog` 默认标准单列表单宽度）、`lg`（`540px`，含长路径/标签/开关的复杂长表单）、`xl`（`672px`，含预览数据表的导入类弹窗）。
   - **固定头部（`DialogHeader`）**：`px-6 py-4 pr-14`，主标题固定 `18px / 28px`（`font-semibold`），带内容区时底边设 `0.5px` 分隔线；右上关闭按钮（`32×32px`）与主标题光学水平居中对齐。
-  - **独立滚动主体（`[data-slot="form-dialog-body"]`）**：`px-6 py-5`（上下各 `20px`，`overscroll-contain` 避免滚穿底层页面），长表单仅在主体内部滚动，不滚走标题与底部按钮；复杂表单按业务域使用 `FormSection` 分组（组间 `20px` + `0.5px` 分隔线，组内默认单列 `flex flex-col gap-4`）。
+  - **独立滚动主体（`[data-slot="form-dialog-body"]`）**：`px-6 py-5`（上下各 `20px`，`overscroll-contain` 避免滚穿底层页面），内置 `ResizeObserver` + 滚动监听自动在主体顶部/底部渲染轻量渐变阴影提示（`[data-slot="form-dialog-scroll-top/bottom"]`），长表单仅在主体内部滚动，不滚走标题与底部按钮；复杂表单按业务域使用 `FormSection` 分组（组间 `20px` + `0.5px` 分隔线，组内默认单列 `flex flex-col gap-4`）。
+  - **双轴视口自适应**：纵向高度 `≤ 780px`（如 `1280×720` / `1440×900` 低高度笔记本浏览器视口）自动收紧弹窗头尾留白与表单组间距，提升首屏可见字段数；横向宽度 `< 640px`（移动端）`FormDialog` 自动切换为全宽贴底抽屉式面板（Bottom Sheet，仅顶部大圆角 + 安全区底部留白），`footerStart` 提示稳居上方、底部取消与主操作按钮等宽并排，避免顺序倒置。
   - **固定底部（`DialogFooter` + `UnsavedChangesBanner`）**：`px-6 py-3.5` + 顶边 `0.5px` 分隔线，左侧 `footerStart` 承载必填提示或辅助动作，右侧为「取消 + 主操作」；存在未保存草稿时按 `Esc`、点遮罩或取消，统一通过 `FormDialog` 的 `unsaved` 属性在底部按钮上方固定弹出「继续编辑 / 放弃更改」，不随滚动隐藏，关闭后通过 `onCloseAutoFocus` 归还触发按钮焦点。
 - **输入控件五态与无间隙焦点环**：
   - 所有输入与选择类控件（`Input`、`InputGroup` / `ClearableInput` / `CopyableInput` / `PasswordInput` / `NumberInput`、`Textarea`、`SelectTrigger`、`Combobox`、`MultiSelect`、`TagInput`）统一为精确 `36px`（`h-9`）默认高度、`0.5px` 细边加微阴影（`--control-shadow`）与柔和占位提示（`placeholder:text-muted-foreground/65`）。
@@ -509,7 +510,7 @@ Store 规则：
 
 - `/` 为概览：由 `features/dashboard/registry.ts` 驱动「业务总览 / 治理与审计」双视图 Bento 布局，按当前账户有效权限按需请求数据，各卡片提供流光骨架加载、空态与错误重试，详见 [概览模块](./apps/web/src/features/dashboard/README.md)。
 - `/assets` 为资产台账，筛选参数 `code`、`codeOp`、`q`、`qOp`、`domain`、`owner`、`stage` 写入 URL。
-- 内容区不设顶栏。桌面端折叠按钮位于侧栏品牌栏内、紧贴品牌名右侧；展开宽度按品牌名、菜单文案与账号角色在 `208px`–`264px` 区间弹性自适应（短菜单保持 `208px`，超长省略截断并在右侧弹出即时 `Tooltip`）；折叠为 64px 图标栏时品牌栏改为纵向（标识在上、展开按钮在下），不横向裁切，全部图标项保留 `aria-label` 与右侧即时 `Tooltip`。折叠状态保存在 `localStorage` 的 `optimax-starter.sidebar`，存储不可用时只在当前页面内生效；打开智能助理或窄视口（`< 1320px`）自动临时收起而不覆盖用户偏好。
+- 内容区不设顶栏；内层 `.page` 按路由分型应用三档居中最大宽度（`narrow: 1080px` 设置/系统配置/权限、`standard: 1560px` 概览/详情/演示、`wide: 1840px` 台账/账户/日志）并承担 `@container main-content` 容器查询边界。桌面端折叠按钮位于侧栏品牌栏内、紧贴品牌名右侧；展开宽度按品牌名、菜单文案与账号角色在 `176px`–`224px` 区间弹性自适应（短菜单保持 `176px`，`≤ 1440px` 笔记本屏上限 `192px`，超长省略截断并在右侧弹出即时 `Tooltip`）；折叠为 `56px` 图标栏时品牌栏改为纵向（标识在上、展开按钮在下），不横向裁切，全部图标项保留 `aria-label` 与右侧即时 `Tooltip`。折叠状态保存在 `localStorage` 的 `optimax-starter.sidebar`，存储不可用时只在当前页面内生效；打开智能助理或窄桌面视口（`< 1080px`，回滞恢复阈值 `1120px`）自动临时收起而不覆盖用户偏好。
 - 720px 以下侧栏变为抽屉：抽屉关闭时内容区左上角显示打开按钮，抽屉内标识旁为关闭按钮；Esc、遮罩、关闭按钮或切换页面均可关闭。打开时内容区设为 `inert`，关闭时焦点先回到打开按钮，再将侧栏设为 `inert`。
 - 动效仅用于侧栏宽度、抽屉、页面淡入、弹窗进出场与悬停反馈，`prefers-reduced-motion` 下全部关闭。
 

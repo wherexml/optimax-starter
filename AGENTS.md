@@ -8,7 +8,7 @@
 | --- | --- |
 | 定位 | OptiMax Starter：可运行的管理后台脚手架与开发规范 |
 | 页面入口 | `apps/web/src/routes/` 只做路由、鉴权与 URL 参数；导航与品牌统一在 `apps/web/src/config/app-config.ts`；业务页面见 [PROJECT.md](./PROJECT.md)，概览与模块注册表见 [dashboard](./apps/web/src/features/dashboard/README.md)，资产台账与拓扑详情见 [assets](./apps/web/src/features/assets/README.md)，登录品牌见 [auth](./apps/web/src/features/auth/README.md)，账户与防提权见 [accounts](./apps/web/src/features/accounts/README.md)，三层角色权限矩阵见 [permissions](./apps/web/src/features/permissions/README.md)，运行探针、时区/会话有效期/AI 模型配置与后台任务见 [system](./apps/web/src/features/system/README.md)，人机双源审计见 [audit](./apps/web/src/features/audit/README.md)，复杂表单弹窗与全套输入控件 Demo 见 [forms-demo](./apps/web/src/features/forms-demo/README.md) |
-| 共享界面 | [CRUD 槽位](./apps/web/src/components/crud/README.md)、`apps/web/src/components/table/`、轻量详情抽屉 DetailDrawer 与 [独立详情页选型规范](./DESIGN.md#详情承载选型独立详情页-vs-右侧抽屉)、顶层页签 PageTabs、概览图表原语、共享表单弹窗与输入控件、右下角全局通知及刷新骨架屏 [packages/ui](./packages/ui/README.md)（`apps/web/src/components/ui/` 重导出兼容）；规范见 [FRONTEND.md 表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件)；主题变量与 `.content` 容器查询（`.cq-*`）在 `apps/web/src/index.css` |
+| 共享界面 | [CRUD 槽位](./apps/web/src/components/crud/README.md)、`apps/web/src/components/table/`、轻量详情抽屉 DetailDrawer 与 [独立详情页选型规范](./DESIGN.md#详情承载选型独立详情页-vs-右侧抽屉)、顶层页签 PageTabs、概览图表原语、共享表单弹窗与输入控件、右下角全局通知及刷新骨架屏 [packages/ui](./packages/ui/README.md)（`apps/web/src/components/ui/` 重导出兼容）；规范见 [FRONTEND.md 表单弹窗与输入控件](./FRONTEND.md#表单弹窗与输入控件)；主题变量、三档页宽分型（`narrow 1080px / standard 1560px / wide 1840px`）与 `.page` 容器查询（`.cq-*`）在 `apps/web/src/index.css` |
 | 服务与数据 | [服务端分层](./apps/server/README.md)（`core/` + `modules/`，含 `rpc.ts` 端到端类型导出）、[共享契约](./packages/api/README.md)、`packages/db/src/schema/console.ts`；新增模块可用 `bun run gen:module`（支持 `--fields`、`--detail drawer\|page` 与 `--code-prefix`） |
 | 本地运行 | [PROJECT.md](./PROJECT.md) |
 | 验证入口 | [TESTING.md](./TESTING.md)；代码检查与单测：`bun run lint`、`bun run test` |
@@ -45,7 +45,7 @@
 - 桌面端的折叠按钮放在品牌区内，紧贴 Logo 和名称右侧；内容区不设空顶栏。
 - 主导航占满中间的剩余高度，内容超出时在导航区内滚动。
 - 搜索固定在侧栏底部、用户信息的正上方，不得放在 Logo 下方。
-- 桌面端侧栏展开宽度按内容在 `208px`–`264px` 区间自适应，超长省略截断并按需右侧弹出即时 `Tooltip`；折叠为 `64px` 图标栏时，全部图标与底部搜索仍在原位，保留完整 `aria-label` 与右侧即时 `Tooltip`；Cmd/Ctrl+K 始终可用（细节见 [navigation](./apps/web/src/features/navigation/README.md)）。
+- 桌面端侧栏展开宽度按内容在 `176px`–`224px` 区间自适应（`≤ 1440px` 笔记本屏上限 `192px`），超长省略截断并按需右侧弹出即时 `Tooltip`；折叠为 `56px` 图标栏时，全部图标与底部搜索仍在原位，保留完整 `aria-label` 与右侧即时 `Tooltip`；Cmd/Ctrl+K 始终可用（细节见 [navigation](./apps/web/src/features/navigation/README.md)）。
 - 移动端抽屉保持相同顺序，各部分不得被裁切或溢出。
 - 验收必须覆盖展开、折叠和移动端三种布局，以及搜索的快捷键打开、方向键选择、Enter 跳转、Esc 关闭和焦点归还。
 
