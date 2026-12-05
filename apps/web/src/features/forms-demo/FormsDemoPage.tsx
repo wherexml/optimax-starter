@@ -477,7 +477,7 @@ function StandaloneControlsShowcase({
           />
         </FieldLayout>
 
-        <FieldLayout className="sm:col-span-2">
+        <FieldLayout className="cq-span-2-md">
           <FieldLabelRow>
             <Label htmlFor="showcase-tags">多值胶囊标签输入</Label>
             <FieldCharCount current={tags.length} max={8} />
@@ -499,7 +499,7 @@ function StandaloneControlsShowcase({
           )}
         </FieldLayout>
 
-        <div className="sm:col-span-2 lg:col-span-3">
+        <div className="cq-span-full">
           <SwitchField
             label="启用双向证书核验"
             description="关闭时仅校验签名令牌；开启后同时验证客户端证书链"

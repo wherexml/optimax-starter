@@ -529,15 +529,27 @@ aside nav[data-glide="on"] button.nav-rail-group-toggle[data-active="true"] {
   min-width: 0;
   padding: 16px 20px 36px;
   box-sizing: border-box;
-  container-type: inline-size;
-  container-name: main-content;
 }
 .page-header {
   min-height: 40px;
   margin-bottom: 12px;
 }
 .page {
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  container-type: inline-size;
+  container-name: main-content;
   animation: page-in 180ms var(--ease) both;
+}
+.page[data-page-width="narrow"] {
+  max-width: 1080px;
+}
+.page[data-page-width="standard"] {
+  max-width: 1560px;
+}
+.page[data-page-width="wide"] {
+  max-width: 1840px;
 }
 @keyframes page-in {
   from {
@@ -916,6 +928,11 @@ aside nav[data-glide="on"] button.nav-rail-group-toggle[data-active="true"] {
   }
   .content {
     padding: 12px 16px 32px;
+    container-type: inline-size;
+    container-name: main-content;
+  }
+  .page {
+    container-type: normal;
   }
   .page-header {
     min-height: 44px;
@@ -1610,7 +1627,7 @@ a.domain-pending:hover {
     --feature-cols: 2;
   }
 }
-@media (max-width: 640px) {
+@container main-content (max-width: 520px) {
   .feature-grid {
     --feature-cols: 1 !important;
   }
@@ -1645,7 +1662,7 @@ a.domain-pending:hover {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 560px) {
+@container main-content (max-width: 520px) {
   .stat-grid {
     grid-template-columns: 1fr;
   }
@@ -1744,9 +1761,9 @@ a.domain-pending:hover {
 
 /* EASM settings */
 .settings-grid {
-  max-width: 1040px;
+  width: 100%;
   display: grid;
-  gap: 24px;
+  gap: 20px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   align-items: start;
 }
@@ -1846,8 +1863,12 @@ a.domain-pending:hover {
 .cq-col-6,
 .cq-span-12,
 .cq-span-full,
-.cq-span-2-sm {
+.cq-span-2-sm,
+.cq-span-2-md {
   min-width: 0;
+}
+.cq-span-full {
+  grid-column: 1 / -1;
 }
 .cq-side-stack,
 .cq-side-stack-expanded {
@@ -1896,7 +1917,8 @@ a.domain-pending:hover {
   .cq-kpi-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .cq-span-2-sm {
+  .cq-span-2-sm,
+  .cq-span-2-md {
     grid-column: span 2 / span 2;
   }
 }
@@ -1948,8 +1970,5 @@ a.domain-pending:hover {
   .cq-split-12 > .cq-side-stack-expanded,
   .cq-split-12-tight > .cq-side-stack-expanded {
     grid-column: span 12 / span 12;
-  }
-  .cq-span-full {
-    grid-column: 1 / -1;
   }
 }

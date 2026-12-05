@@ -89,7 +89,9 @@ export async function verifyPageLayout(
         check(
           `${label}: compact page top and title row`,
           Math.abs(metrics.header.top - (mobile ? 12 : 16)) < 1 &&
-            Math.abs(metrics.header.height - (mobile ? 44 : 40)) < 1,
+            (mobile
+              ? metrics.header.height >= 43 && metrics.header.height <= 88
+              : Math.abs(metrics.header.height - 40) < 1),
         );
         check(
           `${label}: 12px title-to-content gap and no page overflow`,

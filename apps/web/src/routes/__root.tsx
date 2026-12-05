@@ -40,6 +40,7 @@ import {
   APP_CONFIG,
   getFirstAccessiblePath,
   getNavShortcuts,
+  getPageWidthTier,
   getSidebarNodes,
   isNavLeafActive,
   isPathAccessible,
@@ -72,8 +73,8 @@ import "../index.css";
 const SIDEBAR_KEY = storageKey("sidebar");
 const SIDEBAR_GROUPS_KEY = storageKey("sidebar.groups");
 const MOBILE_QUERY = "(max-width: 720px)";
-const NARROW_DESKTOP_ENTER_WIDTH = 1320;
-const NARROW_DESKTOP_EXIT_WIDTH = 1360;
+const NARROW_DESKTOP_ENTER_WIDTH = 1080;
+const NARROW_DESKTOP_EXIT_WIDTH = 1120;
 const MAC =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -957,7 +958,7 @@ function Shell() {
             </button>
           )}
           <WorkspaceRefresh key={path} path={path}>
-            <div className="page">
+            <div className="page" data-page-width={getPageWidthTier(path)}>
               {accessible ? (
                 <div key={path} className="route-stage">
                   <Outlet />
