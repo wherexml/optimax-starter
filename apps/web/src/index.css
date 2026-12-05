@@ -985,6 +985,54 @@ aside nav[data-glide="on"] button.nav-rail-group-toggle[data-active="true"] {
     scale: 0.98;
   }
 }
+@media (max-width: 639px) {
+  .dialog-content[data-sheet="mobile"][data-state="open"] {
+    animation: dialog-sheet-in 180ms var(--ease);
+  }
+  .dialog-content[data-sheet="mobile"][data-state="closed"] {
+    animation: dialog-sheet-out 130ms var(--ease) forwards;
+  }
+}
+@keyframes dialog-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes dialog-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+/* 720p/768p 矮屏笔记本下适度收紧弹窗垂直留白，让更多必填字段落在首屏可见区内。 */
+@media (max-height: 780px) {
+  [data-form-dialog="true"] [data-slot="dialog-header"] {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  [data-slot="form-dialog-body"] {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+  [data-slot="form-dialog-footer"] {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  [data-slot="form-dialog-body"] [data-slot="form-section"] {
+    padding-top: 14px;
+    gap: 10px;
+  }
+  [data-slot="form-dialog-body"] [data-slot="form-section"] > div:last-child,
+  [data-slot="form-dialog-body"] > form,
+  [data-slot="form-dialog-body"] > div {
+    gap: 12px;
+  }
+  [data-slot="form-dialog-body"] [data-slot="form-item"],
+  [data-slot="form-dialog-body"] [data-slot="field"] {
+    gap: 6px;
+  }
+}
 /* DetailDrawer: slides from the right edge */
 .drawer-content[data-state="open"] {
   animation: drawer-in 180ms var(--ease);

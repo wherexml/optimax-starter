@@ -325,22 +325,60 @@ export async function verifyFormsDialog(
 
     await page.evaluate(() => {
       const body = document.querySelector('[data-slot="form-dialog-body"]');
+      if (body) body.scrollTop = 0;
+    });
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-slot="form-dialog-scroll-top"]')?.getAttribute('data-visible') ===
+          'false' &&
+        document.querySelector('[data-slot="form-dialog-scroll-bottom"]')?.getAttribute('data-visible') ===
+          'true',
+    );
+    const scrollCueAtTop = await page.evaluate(() => ({
+      topVisible:
+        document.querySelector('[data-slot="form-dialog-scroll-top"]')?.getAttribute('data-visible') ===
+        'true',
+      bottomVisible:
+        document.querySelector('[data-slot="form-dialog-scroll-bottom"]')?.getAttribute('data-visible') ===
+        'true',
+    }));
+    check(
+      'Scrollable ComplexFormDialog shows bottom scroll cue at top of body',
+      !scrollCueAtTop.topVisible && scrollCueAtTop.bottomVisible,
+      scrollCueAtTop,
+    );
+
+    await page.evaluate(() => {
+      const body = document.querySelector('[data-slot="form-dialog-body"]');
       if (body) body.scrollTop = body.scrollHeight;
     });
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-slot="form-dialog-scroll-top"]')?.getAttribute('data-visible') ===
+          'true' &&
+        document.querySelector('[data-slot="form-dialog-scroll-bottom"]')?.getAttribute('data-visible') ===
+          'false',
+    );
     await waitAnimations();
     const pinnedAfterScroll = await page.evaluate(() => {
       const dialog = document.querySelector('[data-slot="dialog-content"]');
       const header = dialog.querySelector('[data-slot="dialog-header"]');
       const footer = dialog.querySelector('[data-slot="dialog-footer"]');
+      const topCue = dialog.querySelector('[data-slot="form-dialog-scroll-top"]');
+      const bottomCue = dialog.querySelector('[data-slot="form-dialog-scroll-bottom"]');
       return {
         headerTopAfter: header.getBoundingClientRect().top,
         footerBottomAfter: footer.getBoundingClientRect().bottom,
+        topCueVisible: topCue?.getAttribute('data-visible') === 'true',
+        bottomCueVisible: bottomCue?.getAttribute('data-visible') === 'true',
       };
     });
     check(
       'Header and Footer remain pinned while scrolling ComplexFormDialog body',
       Math.abs(pinnedAfterScroll.headerTopAfter - scrollMetrics.headerTopBefore) <= 1 &&
-        Math.abs(pinnedAfterScroll.footerBottomAfter - scrollMetrics.footerBottomBefore) <= 1,
+        Math.abs(pinnedAfterScroll.footerBottomAfter - scrollMetrics.footerBottomBefore) <= 1 &&
+        pinnedAfterScroll.topCueVisible &&
+        !pinnedAfterScroll.bottomCueVisible,
       pinnedAfterScroll,
     );
     await capture('forms-demo-complex-bottom');
@@ -366,18 +404,37 @@ export async function verifyFormsDialog(
     await page.waitForSelector('#complex-connector-form');
     await waitAnimations();
     const mobileFit = await page.evaluate(() => {
-      const rect = document
-        .querySelector('[data-slot="dialog-content"]')
-        .getBoundingClientRect();
+      const dialog = document.querySelector('[data-slot="dialog-content"]');
+      const rect = dialog.getBoundingClientRect();
+      const footer = dialog.querySelector('[data-slot="dialog-footer"]');
+      const hint = footer?.firstElementChild?.getBoundingClientRect();
+      const actionGroup = footer?.lastElementChild;
+      const buttons = [...(actionGroup?.querySelectorAll('button') ?? [])].map((b) =>
+        b.getBoundingClientRect(),
+      );
       return {
         left: Math.round(rect.left),
         right: Math.round(rect.right),
+        bottom: Math.round(rect.bottom),
+        viewportHeight: innerHeight,
+        hintAboveButtons:
+          hint && buttons.length >= 2 ? hint.bottom <= buttons[0].top + 2 : false,
+        buttonsEqualRow:
+          buttons.length >= 2
+            ? Math.abs(buttons[0].top - buttons[1].top) <= 2 &&
+              Math.abs(buttons[0].width - buttons[1].width) <= 4
+            : false,
         pageOverflow: document.documentElement.scrollWidth > innerWidth,
       };
     });
     check(
-      'Mobile 375px ComplexFormDialog fits viewport with clean margins and no horizontal overflow',
-      mobileFit.left >= 10 && mobileFit.right <= 366 && !mobileFit.pageOverflow,
+      'Mobile 375px ComplexFormDialog docks as bottom sheet with stacked hint above equal-width buttons',
+      mobileFit.left <= 2 &&
+        mobileFit.right >= 373 &&
+        mobileFit.bottom >= mobileFit.viewportHeight - 2 &&
+        mobileFit.hintAboveButtons &&
+        mobileFit.buttonsEqualRow &&
+        !mobileFit.pageOverflow,
       mobileFit,
     );
     await capture('forms-demo-mobile-dialog');
