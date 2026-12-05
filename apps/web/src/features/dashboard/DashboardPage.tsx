@@ -75,6 +75,7 @@ const ACTIVITY_ICONS: Record<string, LucideIcon> = {
   "system.timezone_update": Clock,
   "system.session_ttl_update": Clock,
   "system.ai_circuit": Power,
+  "system.auth_feishu_update": ShieldCheck,
   "system.ai_model": Activity,
   "agent.asset_filter": Activity,
   "asset.create": Boxes,

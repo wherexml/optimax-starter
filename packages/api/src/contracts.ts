@@ -32,6 +32,7 @@ export const AUDIT_ACTIONS = [
   "system.timezone_update",
   "system.session_ttl_update",
   "system.ai_circuit",
+  "system.auth_feishu_update",
   "agent.asset_filter",
   "asset.create",
   "asset.update",
@@ -79,6 +80,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "system.timezone_update": "修改系统时区",
   "system.session_ttl_update": "修改登录有效期",
   "system.ai_circuit": "切换 AI 熔断开关",
+  "system.auth_feishu_update": "更新飞书登录配置",
   "agent.asset_filter": "Agent 筛选资产",
   "asset.create": "新增资产",
   "asset.update": "编辑资产",
@@ -193,6 +195,10 @@ export type AuditDetail = {
   prefix?: string;
   actorSource?: ActorSource;
   scopes?: string[];
+  /** Config settings revision, whether a secret/key was updated, or cleared (never the secret). */
+  revision?: string;
+  keyChanged?: boolean;
+  cleared?: boolean;
   // @starter:agent-start
   /** Assistant run metadata only (never prompts, message texts or model keys). */
   stepCount?: number;
@@ -205,10 +211,6 @@ export type AuditDetail = {
   skillSource?: string;
   scopeSkill?: { name: string; version: string; sha256: string; source: string };
   elapsedMs?: number;
-  /** AI model settings revision, whether a new key was supplied, or cleared (never the key). */
-  revision?: string;
-  keyChanged?: boolean;
-  cleared?: boolean;
   // @starter:agent-end
 };
 

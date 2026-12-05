@@ -329,3 +329,81 @@ export const aiCircuitUpdateSchema = z
   .strict();
 
 export type AiCircuitUpdateInput = z.infer<typeof aiCircuitUpdateSchema>;
+
+export const FEISHU_REGIONS = ["feishu", "lark"] as const;
+export type FeishuRegion = (typeof FEISHU_REGIONS)[number];
+
+export const FEISHU_REGION_LABELS: Record<FeishuRegion, string> = {
+  feishu: "飞书（中国）",
+  lark: "Lark（海外）",
+};
+
+export const DEFAULT_FEISHU_LABEL = "使用飞书登录";
+
+export interface FeishuAuthSettingsResponse {
+  editable: boolean;
+  enabled: boolean;
+  region: FeishuRegion;
+  appId: string;
+  hasSecret: boolean;
+  tenantKey: string;
+  label: string;
+  redirectUri: string;
+  defaultCallbackUrl: string;
+  allowEmailLink: boolean;
+  autoProvision: boolean;
+  disablePasswordLogin: boolean;
+  selfFeishuBound: boolean;
+  boundSuperAdminCount: number;
+  source: "database" | "env" | "unconfigured";
+  updatedAt: string | null;
+  updatedBy: string | null;
+  revision: string;
+}
+
+export const feishuAuthSettingsUpdateSchema = z
+  .object({
+    enabled: z.boolean(),
+    region: z.enum(FEISHU_REGIONS),
+    appId: z.string().trim().max(128, "App ID 最多 128 个字符"),
+    appSecret: z.string().trim().max(512, "App Secret 最多 512 个字符").optional(),
+    tenantKey: z.string().trim().max(128, "企业租户标识最多 128 个字符"),
+    label: z.string().trim().max(60, "登录按钮文案最多 60 个字符").optional(),
+    redirectUri: z.string().trim().max(512, "回调地址最多 512 个字符").optional(),
+    allowEmailLink: z.boolean(),
+    autoProvision: z.boolean(),
+    disablePasswordLogin: z.boolean(),
+    revision: z.string().min(1, "缺少配置版本标识").max(64),
+  })
+  .strict();
+
+export type FeishuAuthSettingsUpdateInput = z.infer<typeof feishuAuthSettingsUpdateSchema>;
+
+export const feishuAuthTestInputSchema = z
+  .object({
+    region: z.enum(FEISHU_REGIONS),
+    appId: z.string().trim().min(1, "请填写 App ID").max(128, "App ID 最多 128 个字符"),
+    appSecret: z.string().trim().max(512, "App Secret 最多 512 个字符").optional(),
+    tenantKey: z.string().trim().max(128, "企业租户标识最多 128 个字符").optional(),
+    revision: z.string().min(1, "缺少配置版本标识").max(64),
+  })
+  .strict();
+
+export type FeishuAuthTestInput = z.infer<typeof feishuAuthTestInputSchema>;
+
+export interface FeishuAuthTestResponse {
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+  detectedTenantKey?: string;
+  detectedTenantName?: string;
+  tenantKeyMatched?: boolean;
+}
+
+export const feishuAuthClearInputSchema = z
+  .object({
+    revision: z.string().min(1, "缺少配置版本标识").max(64),
+  })
+  .strict();
+
+export type FeishuAuthClearInput = z.infer<typeof feishuAuthClearInputSchema>;

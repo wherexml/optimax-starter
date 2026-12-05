@@ -27,9 +27,9 @@ import {
   buildFeishuAuthorizeUrl,
   type FeishuConfig,
   type FeishuIdentity,
-  getFeishuConfig,
   verifyFeishuCode,
 } from "../core/feishu";
+import { getEffectiveFeishuRuntime } from "../core/feishu-settings";
 import {
   ADMIN_LOCK,
   digest,
@@ -204,7 +204,10 @@ const inviteFields = {
   name: accounts.name,
 };
 
-function rawProviderList(): AuthProviderInfo[] {
+async function resolveProvidersState(): Promise<{
+  providers: AuthProviderInfo[];
+  passwordLoginEnabled: boolean;
+}> {
   const providers: AuthProviderInfo[] = [];
   const oidc = getOidcConfig();
   if (oidc) {
@@ -214,7 +217,8 @@ function rawProviderList(): AuthProviderInfo[] {
       loginPath: `/console/auth/sso/${oidc.providerId}/start`,
     });
   }
-  const feishu = getFeishuConfig();
+  const feishuRuntime = await getEffectiveFeishuRuntime();
+  const feishu = feishuRuntime.feishu;
   if (feishu && !providers.some((p) => p.id === feishu.providerId)) {
     providers.push({
       id: feishu.providerId,
@@ -235,17 +239,20 @@ function rawProviderList(): AuthProviderInfo[] {
       loginPath: process.env.AUTH_SSO_LOGIN_PATH,
     });
   }
-  return providers;
+  const wantsDisablePassword =
+    process.env.AUTH_PASSWORD_LOGIN_ENABLED === "false" || feishuRuntime.disablePasswordLogin;
+  // Anti-lockout guard: password login stays enabled unless at least one SSO provider is active.
+  const passwordLoginEnabled = !(wantsDisablePassword && providers.length > 0);
+  return { providers, passwordLoginEnabled };
 }
 
-/** Anti-lockout guard: password login stays enabled unless at least one SSO provider is active. */
-function isPasswordLoginEnabled(): boolean {
-  return !(process.env.AUTH_PASSWORD_LOGIN_ENABLED === "false" && rawProviderList().length > 0);
+async function isPasswordLoginEnabled(): Promise<boolean> {
+  return (await resolveProvidersState()).passwordLoginEnabled;
 }
 
-function providerList(): AuthProviderInfo[] {
-  const providers = rawProviderList();
-  if (isPasswordLoginEnabled()) return providers;
+async function providerList(): Promise<AuthProviderInfo[]> {
+  const { providers, passwordLoginEnabled } = await resolveProvidersState();
+  if (passwordLoginEnabled) return providers;
   return providers.map((p) => ({ ...p, passwordLoginDisabled: true }));
 }
 
@@ -476,12 +483,12 @@ type SsoTarget =
   | { kind: "oidc"; providerId: string; config: NonNullable<ReturnType<typeof getOidcConfig>> }
   | { kind: "feishu"; providerId: "feishu"; config: FeishuConfig };
 
-function resolveSsoProvider(providerParam: string): SsoTarget | null {
+async function resolveSsoProvider(providerParam: string): Promise<SsoTarget | null> {
   const oidc = getOidcConfig();
   if (oidc && oidc.providerId === providerParam) {
     return { kind: "oidc", providerId: oidc.providerId, config: oidc };
   }
-  const feishu = getFeishuConfig();
+  const { feishu } = await getEffectiveFeishuRuntime();
   if (feishu && feishu.providerId === providerParam) {
     return { kind: "feishu", providerId: "feishu", config: feishu };
   }
@@ -489,12 +496,12 @@ function resolveSsoProvider(providerParam: string): SsoTarget | null {
 }
 
 export const authRoutes = new Hono<Env>()
-  // Enterprise SSO provider discovery: OIDC (AUTH_OIDC_*), Feishu (AUTH_FEISHU_*), plus legacy AUTH_SSO_*.
-  .get("/auth/providers", (c) => c.json(providerList()))
+  // Enterprise SSO provider discovery: OIDC (AUTH_OIDC_*), Feishu (DB / AUTH_FEISHU_*), plus legacy AUTH_SSO_*.
+  .get("/auth/providers", async (c) => c.json(await providerList()))
   .post(
     "/login",
     async (c, next) => {
-      if (!isPasswordLoginEnabled()) {
+      if (!(await isPasswordLoginEnabled())) {
         return errorJson(c, 403, "密码登录已关闭，请使用企业单点登录", "AUTH_PASSWORD_DISABLED");
       }
       await next();
@@ -639,7 +646,7 @@ export const authRoutes = new Hono<Env>()
   // All failures redirect to a fixed sso_error enum.
   // ---------------------------------------------------------------------------
   .get("/auth/sso/:provider/start", async (c) => {
-    const target = resolveSsoProvider(c.req.param("provider"));
+    const target = await resolveSsoProvider(c.req.param("provider"));
     if (!target) {
       return c.redirect(ssoErrorRedirect("provider_disabled"), 302);
     }
@@ -681,7 +688,7 @@ export const authRoutes = new Hono<Env>()
     }
   })
   .get("/auth/sso/:provider/callback", async (c) => {
-    const target = resolveSsoProvider(c.req.param("provider"));
+    const target = await resolveSsoProvider(c.req.param("provider"));
     const fail = (code: SsoErrorCode) => {
       deleteCookie(c, oidcStateCookie(), { path: OIDC_COOKIE_PATH });
       return c.redirect(ssoErrorRedirect(code), 302);
@@ -817,7 +824,7 @@ export const authRoutes = new Hono<Env>()
       permissions,
       authType: actor.authType,
       actorSource: actor.actorSource,
-      passwordLoginDisabled: !isPasswordLoginEnabled(),
+      passwordLoginDisabled: !(await isPasswordLoginEnabled()),
     });
   })
   .patch("/me", jsonBody(profileInputSchema, "请检查显示名称、邮箱和公司"), async (c) => {
@@ -866,7 +873,7 @@ export const authRoutes = new Hono<Env>()
       permissions,
       authType: actor.authType,
       actorSource: actor.actorSource,
-      passwordLoginDisabled: !isPasswordLoginEnabled(),
+      passwordLoginDisabled: !(await isPasswordLoginEnabled()),
     });
   })
   .get("/me/sessions", requireCookieSession, async (c) => {

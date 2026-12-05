@@ -2,7 +2,7 @@
 
 OptiMax Starter 是一个可直接运行的企业级管理后台脚手架：内置三层角色与持久化模块权限矩阵、注册表驱动的双视图概览、千级演示资产台账与 High-DPI Canvas2D 独立可视化详情页、全量网页端加密直配的可选 AI 智能助理、按需开启的飞书企业 OAuth 2.0 登录、后台任务与人机双源审计。完成本地配置初始化后，可用 Docker Compose 秒级热更新启动，新项目以它为起点，继承 `AGENTS.md` 工程与界面规范，并可通过 `bun run upgrade:starter` 持续三路合并同步上游底座。
 
-[使用此模板创建新项目](https://github.com/wherexml/optimax-starter/generate) | [新项目初始化流程](#从-github-template-初始化新项目) | [派生项目增量升级](./docs/UPGRADE.md)
+[使用此模板创建新项目](https://github.com/wherexml/optimax-starter/generate) | [新项目初始化流程](#从-github-template-初始化新项目) | [飞书企业登录配置指南](./docs/FEISHU-AUTH.md) | [派生项目增量升级](./docs/UPGRADE.md)
 
 ![概览双视图 Bento 控制台](docs/images/overview.png)
 
@@ -12,7 +12,7 @@ OptiMax Starter 是一个可直接运行的企业级管理后台脚手架：内�
 - **可选 AI 智能助理、全域实体检索与客户端 WebMCP**：内置 `@optimax-starter/agent` 运行时与右侧可拖拽/正文全屏助理抽屉，支持网页端 AES-256-GCM 加密直配模型（零环境变量门禁，含测试连接与清空配置）、`/` 快捷指令、`@` 业务实体实时检索、跨轮引用继承、正文 `AS-*` 实体跳转芯片、写操作人工确认卡与 `createAgent` / WebMCP 桥接；`Cmd/Ctrl+K` 同步直达业务实体详情页；支持 `--no-agent` 一键完整剥离。
 - **UI SDK `0.1.0-beta.17` 底座收敛**：彻底移除 `@base-ui/react`，基于 `@ui-sdk/react` / `@ui-sdk/core` 统一封装 `tooltip`、`dropdown-menu`、`segmented-control`、`switch`、`slider`、`resizable`、`alert-dialog`、`command`、`trigger-menu` 与 `data-agent-confirm` 人工确认门禁。
 - **千级示例资产与 Canvas2D 超大图详情页**：幂等预置 1,000 条多业务域资产，新增台账顶部结构分析面板与 `/assets/$assetId` 独立可视化详情页（2400 x 1600 High-DPI Canvas2D 全域超大图、聚光灯子图与 5 层关联泳道）。
-- **认证与系统治理增强**：登录会话默认 7 天（168 小时，可在 `/system?tab=settings` 1–2,160 小时直接输入配置）并启用活跃请求 5 分钟滑动顺延；新增 419 项可搜索 IANA 时区与右上角统一「应用」（`Cmd/Ctrl+S`）；新增按需开启的飞书企业 OAuth 2.0 + PKCE S256 登录 Skill；登录页原生适配浏览器密码管理器（`PasswordCredential` + SPA 同文档无刷新跳转）。
+- **认证与系统治理增强**：登录会话默认 7 天（168 小时，可在 `/system?tab=settings` 1–2,160 小时直接输入配置）并启用活跃请求 5 分钟滑动顺延；新增 419 项可搜索 IANA 时区与右上角统一「应用」（`Cmd/Ctrl+S`）；新增网页端超级管理员直配的飞书 / Lark 企业 OAuth 2.0 + PKCE S256 登录（AES-256-GCM 独立加密、实时连通探测、纯飞书防锁死门禁与脱敏变更对照，详见 [飞书企业登录配置指南](./docs/FEISHU-AUTH.md)）；登录页原生适配浏览器密码管理器（`PasswordCredential` + SPA 同文档无刷新跳转）。
 - **脚手架工程闭环**：新增派生项目三路合并增量升级器 `scripts/upgrade-starter.mjs`、`gen:module` 支持 `--detail drawer|page` 与 `--code-prefix` Agent 工具模板，CI 接入 Playwright 无头 Chromium 冒烟门禁 `scripts/e2e/ci-web-smoke.mjs`。
 
 ## 功能与页面

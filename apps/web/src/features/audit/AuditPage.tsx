@@ -219,6 +219,30 @@ function describe(row: AuditEntry) {
   if (row.action === "account.feishu_bind" || row.action === "account.feishu_unbind") {
     return typeof d.openId === "string" && d.openId ? `open_id：${d.openId}` : "—";
   }
+  if (row.action === "system.auth_feishu_update") {
+    if (d.cleared === true) return "已清空飞书配置";
+    const summary: string[] = [];
+    if (Array.isArray(d.changes)) {
+      const enabledChange = d.changes.find(
+        (c): c is { field: string; to?: unknown } =>
+          Boolean(c) && typeof c === "object" && (c as { field?: unknown }).field === "enabled",
+      );
+      if (enabledChange && typeof enabledChange.to === "boolean") {
+        summary.push(enabledChange.to ? "已启用飞书登录" : "已关闭飞书登录");
+      }
+      const ssoOnly = d.changes.find(
+        (c): c is { field: string; to?: unknown } =>
+          Boolean(c) &&
+          typeof c === "object" &&
+          (c as { field?: unknown }).field === "ssoOnlyLogin",
+      );
+      if (ssoOnly && typeof ssoOnly.to === "boolean") {
+        summary.push(ssoOnly.to ? "关闭密码登录" : "恢复密码登录");
+      }
+    }
+    if (d.keyChanged === true) summary.push("已更新 App Secret");
+    return summary.join("；") || "已更新飞书登录参数";
+  }
   const parts: string[] = [];
   if (d.cleared === true) parts.push("已清空配置");
   if ("from" in d || "to" in d) {

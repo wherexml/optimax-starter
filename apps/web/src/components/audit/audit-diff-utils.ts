@@ -1,5 +1,7 @@
 import {
   type AccountRole,
+  FEISHU_REGION_LABELS,
+  type FeishuRegion,
   formatSessionTtlLabel,
   JOB_STATUS_LABELS,
   type JobStatus,
@@ -43,6 +45,10 @@ export function formatAuditValue(action: string, v: unknown): string {
   if (action === "account.role") return ROLE[String(v)] ?? String(v);
   if (action === "account.status") return v ? "已启用" : "已停用";
   if (action === "system.ai_circuit") return v ? "正常放行" : "已熔断";
+  if (action === "system.auth_feishu_update") {
+    if (v === "feishu" || v === "lark") return FEISHU_REGION_LABELS[v as FeishuRegion];
+    if (typeof v === "boolean") return v ? "开启" : "关闭";
+  }
   if (action === "system.session_ttl_update") {
     const parsed = normalizeSessionTtlHours(v);
     return parsed !== null ? formatSessionTtlLabel(parsed) : String(v);

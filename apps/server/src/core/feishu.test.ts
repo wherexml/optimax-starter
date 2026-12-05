@@ -3,13 +3,20 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { accountCreateSchema, feishuIdentitySchema } from "@optimax-starter/api";
+import {
+  accountCreateSchema,
+  feishuAuthSettingsUpdateSchema,
+  feishuIdentitySchema,
+} from "@optimax-starter/api";
 import {
   buildFeishuAuthorizeUrl,
-  getFeishuConfig,
-  verifyFeishuCode,
   type FeishuConfig,
+  getFeishuConfig,
+  inferFeishuRegion,
+  probeFeishuCredentials,
+  verifyFeishuCode,
 } from "./feishu";
+import { decryptSecret, encryptSecret, ensureSecretCipherKey } from "./secret-crypto";
 import type { OidcError } from "./oidc";
 
 const BASE_ENV: NodeJS.ProcessEnv = {
@@ -291,5 +298,150 @@ describe("SSO-only account creation & Feishu open_id binding contracts", () => {
     expect(feishuIdentitySchema.safeParse({ openId: "bad" }).success).toBe(false);
     expect(feishuIdentitySchema.safeParse({ openId: "ou_with space" }).success).toBe(false);
     expect(feishuIdentitySchema.safeParse({ openId: "ou_ok", extra: 1 }).success).toBe(false);
+  });
+
+  it("infers Feishu vs Lark region and validates settings update schema", () => {
+    expect(inferFeishuRegion("https://open.feishu.cn")).toBe("feishu");
+    expect(inferFeishuRegion("https://open.larksuite.com")).toBe("lark");
+    expect(inferFeishuRegion(undefined)).toBe("feishu");
+
+    const ok = feishuAuthSettingsUpdateSchema.safeParse({
+      enabled: true,
+      region: "lark",
+      appId: "cli_123456",
+      appSecret: "sec_123456",
+      tenantKey: "tenant_01",
+      label: "使用 Lark 登录",
+      redirectUri: "",
+      allowEmailLink: true,
+      autoProvision: false,
+      disablePasswordLogin: false,
+      revision: "deployment",
+    });
+    expect(ok.success).toBe(true);
+
+    const invalidRegion = feishuAuthSettingsUpdateSchema.safeParse({
+      enabled: true,
+      region: "other",
+      appId: "cli_123456",
+      tenantKey: "tenant_01",
+      allowEmailLink: true,
+      autoProvision: false,
+      disablePasswordLogin: false,
+      revision: "deployment",
+    });
+    expect(invalidRegion.success).toBe(false);
+  });
+
+  it("isolates AES-256-GCM ciphertexts across AAD domains", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "starter-secret-aad-"));
+    try {
+      const key = ensureSecretCipherKey("auth-secrets.key", dir);
+      const cipher = encryptSecret("feishu-app-secret-xyz", "auth.feishu", key);
+      expect(cipher).not.toContain("feishu-app-secret-xyz");
+      expect(decryptSecret(cipher, "auth.feishu", key)).toBe("feishu-app-secret-xyz");
+      expect(() => decryptSecret(cipher, "ai.model", key)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("probeFeishuCredentials against Feishu Open Platform endpoints", () => {
+  type ProbeScenario = "ok_with_tenant" | "ok_no_tenant_scope" | "bad_secret";
+  let probeScenario: ProbeScenario = "ok_with_tenant";
+  let probeServer: ReturnType<typeof createServer>;
+  let probeApiBase = "";
+
+  async function ensureProbeServer() {
+    if (probeServer) return;
+    probeServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      const json = (status: number, data: unknown) => {
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(data));
+      };
+
+      if (req.url === "/open-apis/auth/v3/tenant_access_token/internal") {
+        if (probeScenario === "bad_secret") {
+          return json(200, { code: 10014, msg: "app secret invalid" });
+        }
+        return json(200, { code: 0, msg: "ok", tenant_access_token: "t-mock-token", expire: 7200 });
+      }
+
+      if (req.url === "/open-apis/tenant/v2/tenant/query") {
+        if (probeScenario === "ok_no_tenant_scope") {
+          return json(200, { code: 99991672, msg: "no permission" });
+        }
+        return json(200, {
+          code: 0,
+          data: { tenant: { name: "OptiMax 测试企业", tenant_key: "tenant_optimax_real" } },
+        });
+      }
+
+      return json(404, { code: 404 });
+    });
+    await new Promise<void>((resolve) => probeServer.listen(0, "127.0.0.1", resolve));
+    const addr = probeServer.address();
+    const port = typeof addr === "object" && addr ? addr.port : 0;
+    probeApiBase = `http://127.0.0.1:${port}`;
+  }
+
+  afterAll(async () => {
+    if (probeServer) {
+      await new Promise<void>((resolve) => probeServer.close(() => resolve()));
+    }
+  });
+
+  it("verifies matching tenant_key, rejects mismatched tenant_key, and degrades cleanly without tenant scope", async () => {
+    await ensureProbeServer();
+
+    probeScenario = "ok_with_tenant";
+    const matched = await probeFeishuCredentials({
+      region: "feishu",
+      appId: "cli_test",
+      appSecret: "sec_test",
+      expectedTenantKey: "tenant_optimax_real",
+      apiBaseOverride: probeApiBase,
+    });
+    expect(matched.ok).toBe(true);
+    expect(matched.detectedTenantKey).toBe("tenant_optimax_real");
+    expect(matched.detectedTenantName).toBe("OptiMax 测试企业");
+    expect(matched.tenantKeyMatched).toBe(true);
+
+    const mismatched = await probeFeishuCredentials({
+      region: "feishu",
+      appId: "cli_test",
+      appSecret: "sec_test",
+      expectedTenantKey: "wrong_tenant_key",
+      apiBaseOverride: probeApiBase,
+    });
+    expect(mismatched.ok).toBe(false);
+    expect(mismatched.tenantKeyMatched).toBe(false);
+    expect(mismatched.detectedTenantKey).toBe("tenant_optimax_real");
+    expect(mismatched.error).toContain("OptiMax 测试企业");
+
+    probeScenario = "ok_no_tenant_scope";
+    const degraded = await probeFeishuCredentials({
+      region: "feishu",
+      appId: "cli_test",
+      appSecret: "sec_test",
+      expectedTenantKey: "tenant_optimax_real",
+      apiBaseOverride: probeApiBase,
+    });
+    expect(degraded.ok).toBe(true);
+    expect(degraded.detectedTenantKey).toBeUndefined();
+
+    probeScenario = "bad_secret";
+    const bad = await probeFeishuCredentials({
+      region: "feishu",
+      appId: "cli_test",
+      appSecret: "wrong_secret_should_never_leak",
+      apiBaseOverride: probeApiBase,
+    });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain("App ID 或 App Secret 无效");
+    expect(bad.error).not.toContain("wrong_secret_should_never_leak");
   });
 });

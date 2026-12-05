@@ -7,6 +7,8 @@ description: Opt-in workflow to enable, configure, verify, or disable Feishu Ent
 
 `optimax-starter` 默认关闭飞书登录（`AUTH_FEISHU_ENABLED=false`、`AUTH_PASSWORD_LOGIN_ENABLED=true`），登录页零展示、零多余请求。**仅当用户明确要求开启、切换或排查飞书登录时使用本技能；默认新建项目不主动开启。**
 
+> **优先方式（网页端热配置）**：超级管理员现可直接在控制台 **系统配置 → 基础配置**（`/system?tab=settings`）开启飞书 / Lark 登录、加密保存 `App Secret`、实时测试连接并按需切换纯飞书模式（含防锁死门禁，免重启），完整图文步骤见 [docs/FEISHU-AUTH.md](../../../docs/FEISHU-AUTH.md)。下方脚本仅用于无界面运维、CI 或环境变量只读接管场景（数据库未配置时自动回退读取 `.env`）。
+
 ## 1. 先检查当前状态与回调地址
 
 在项目根目录执行（只读，不打印密钥内容）：

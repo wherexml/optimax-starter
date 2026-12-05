@@ -20,6 +20,7 @@ import {
 import { hashPassword } from "../password";
 import { db } from "../services";
 import { audit, buildAuditChanges } from "../core/audit";
+import { assertCanUnbindFeishuTx } from "../core/feishu-settings";
 import { getBootstrapAdminUsername } from "../core/config";
 import {
   Refusal,
@@ -449,6 +450,7 @@ export const accountsRoutes = new Hono<Env>()
             return { feishuOpenId: prevOpenId };
           }
           if (nextOpenId === null) {
+            await assertCanUnbindFeishuTx(tx, target);
             await tx
               .delete(authIdentities)
               .where(and(eq(authIdentities.accountId, id), eq(authIdentities.provider, "feishu")));

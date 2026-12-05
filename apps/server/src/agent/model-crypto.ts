@@ -1,11 +1,7 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { chmodSync, closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { decryptSecret, encryptSecret, ensureSecretCipherKey } from "../core/secret-crypto";
 import { getUploadDir } from "../core/storage";
 
 export const MODEL_SETTING_KEY = "ai.model";
-const MODEL_KEY_AAD = Buffer.from(MODEL_SETTING_KEY);
-const HEX_64_RE = /^[0-9a-fA-F]{64}$/;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const BLOCKED_METADATA_HOSTS = new Set([
   "169.254.169.254",
@@ -17,92 +13,17 @@ const BLOCKED_METADATA_HOSTS = new Set([
   "fd00:ec2::254",
 ]);
 
-const keyCache = new Map<string, Buffer>();
-
-function readExistingHexKey(keyPath: string): Buffer | null {
-  let fd: number;
-  try {
-    fd = openSync(keyPath, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-  try {
-    const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size <= 0 || stat.size > 4096 || (stat.mode & 0o002) !== 0) {
-      throw new Error("模型密钥文件权限或类型无效");
-    }
-    const raw = readFileSync(fd, "utf8").trim();
-    if (!HEX_64_RE.test(raw)) {
-      throw new Error("模型密钥文件格式无效");
-    }
-    return Buffer.from(raw, "hex");
-  } finally {
-    closeSync(fd);
-  }
-}
-
 /** Ensures a persistent 32-byte AES-256-GCM key exists under `<baseDir>/.system/ai-model.key`. */
 export function ensureModelCipherKey(baseDir = getUploadDir()): Buffer {
-  const systemDir = path.resolve(baseDir, ".system");
-  const keyPath = path.join(systemDir, "ai-model.key");
-  const cached = keyCache.get(keyPath);
-  if (cached) return cached;
-
-  mkdirSync(systemDir, { recursive: true, mode: 0o700 });
-  const existing = readExistingHexKey(keyPath);
-  if (existing) {
-    keyCache.set(keyPath, existing);
-    return existing;
-  }
-
-  const generated = randomBytes(32);
-  const hex = `${generated.toString("hex")}\n`;
-  try {
-    const fd = openSync(keyPath, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
-    try {
-      writeFileSync(fd, hex, "utf8");
-    } finally {
-      closeSync(fd);
-    }
-    chmodSync(keyPath, 0o600);
-    keyCache.set(keyPath, generated);
-    return generated;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      const concurrent = readExistingHexKey(keyPath);
-      if (concurrent) {
-        keyCache.set(keyPath, concurrent);
-        return concurrent;
-      }
-    }
-    throw error;
-  }
+  return ensureSecretCipherKey("ai-model.key", baseDir);
 }
 
 export function encryptApiKey(plain: string, key = ensureModelCipherKey()): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  cipher.setAAD(MODEL_KEY_AAD);
-  return Buffer.concat([
-    iv,
-    cipher.update(plain, "utf8"),
-    cipher.final(),
-    cipher.getAuthTag(),
-  ]).toString("base64");
+  return encryptSecret(plain, MODEL_SETTING_KEY, key);
 }
 
 export function decryptApiKey(cipherText: string, key = ensureModelCipherKey()): string {
-  const bytes = Buffer.from(cipherText, "base64");
-  if (bytes.length < 28) {
-    throw new Error("模型密钥密文长度无效");
-  }
-  const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12));
-  decipher.setAAD(MODEL_KEY_AAD);
-  decipher.setAuthTag(bytes.subarray(-16));
-  return Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()]).toString(
-    "utf8",
-  );
+  return decryptSecret(cipherText, MODEL_SETTING_KEY, key);
 }
 
 /** Validates model endpoint URL against SSRF metadata endpoints and production TLS policy. */

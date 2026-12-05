@@ -1,13 +1,49 @@
 // Feishu Enterprise OAuth 2.0 + PKCE S256 with zero third-party OAuth dependencies:
 // Node 24 `fetch` + `node:crypto` only. Validates tenant_key and strips upstream secrets.
+import { performance } from "node:perf_hooks";
+import {
+  DEFAULT_FEISHU_LABEL,
+  type FeishuAuthTestResponse,
+  type FeishuRegion,
+} from "@optimax-starter/api";
 import { getCorsOrigin } from "./config";
-import { OidcError, isSecureUrl, readSecretValue } from "./oidc";
+import { isSecureUrl, OidcError, readSecretValue } from "./oidc";
 
-const DEFAULT_FEISHU_AUTHORIZE_URL = "https://accounts.feishu.cn/open-apis/authen/v1/authorize";
-const DEFAULT_FEISHU_API_BASE = "https://open.feishu.cn";
+export const FEISHU_REGION_ENDPOINTS: Record<
+  FeishuRegion,
+  { authorizeUrl: string; apiBase: string }
+> = {
+  feishu: {
+    authorizeUrl: "https://accounts.feishu.cn/open-apis/authen/v1/authorize",
+    apiBase: "https://open.feishu.cn",
+  },
+  lark: {
+    authorizeUrl: "https://accounts.larksuite.com/open-apis/authen/v1/authorize",
+    apiBase: "https://open.larksuite.com",
+  },
+};
+
+const DEFAULT_FEISHU_AUTHORIZE_URL = FEISHU_REGION_ENDPOINTS.feishu.authorizeUrl;
+const DEFAULT_FEISHU_API_BASE = FEISHU_REGION_ENDPOINTS.feishu.apiBase;
 const FETCH_TIMEOUT_MS = 10_000;
+const TENANT_PROBE_TIMEOUT_MS = 5_000;
 const MAX_BODY_BYTES = 256 * 1024;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function inferFeishuRegion(apiBase?: string | null): FeishuRegion {
+  if (!apiBase) return "feishu";
+  try {
+    const host = new URL(apiBase).hostname.toLowerCase();
+    return host.endsWith("larksuite.com") ? "lark" : "feishu";
+  } catch {
+    return "feishu";
+  }
+}
+
+export function getDefaultFeishuCallbackUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const origin = (env.CORS_ORIGIN?.trim() || getCorsOrigin()).replace(/\/+$/, "");
+  return `${origin}/console/auth/sso/feishu/callback`;
+}
 
 export type FeishuConfig = {
   providerId: "feishu";
@@ -62,9 +98,7 @@ export function getFeishuConfig(env: NodeJS.ProcessEnv = process.env): FeishuCon
     "",
   );
   const apiBase = (env.AUTH_FEISHU_API_BASE?.trim() || DEFAULT_FEISHU_API_BASE).replace(/\/+$/, "");
-  const origin = (env.CORS_ORIGIN?.trim() || getCorsOrigin()).replace(/\/+$/, "");
-  const redirectUri =
-    env.AUTH_FEISHU_REDIRECT_URI?.trim() || `${origin}/console/auth/sso/feishu/callback`;
+  const redirectUri = env.AUTH_FEISHU_REDIRECT_URI?.trim() || getDefaultFeishuCallbackUrl(env);
 
   if (
     !isSecureUrl(authorizeUrl, production) ||
@@ -76,7 +110,7 @@ export function getFeishuConfig(env: NodeJS.ProcessEnv = process.env): FeishuCon
 
   return {
     providerId: "feishu",
-    label: cleanDisplayText(env.AUTH_FEISHU_LABEL, 60) || "使用飞书登录",
+    label: cleanDisplayText(env.AUTH_FEISHU_LABEL, 60) || DEFAULT_FEISHU_LABEL,
     appId,
     appSecret,
     tenantKey,
@@ -215,4 +249,134 @@ export async function verifyFeishuCode(
     name,
     ...(email ? { email } : {}),
   };
+}
+
+type TenantTokenPayload = {
+  code?: number;
+  msg?: string;
+  tenant_access_token?: string;
+};
+
+type TenantQueryPayload = {
+  code?: number;
+  data?: {
+    tenant?: {
+      name?: string;
+      tenant_key?: string;
+    };
+  };
+};
+
+function mapFeishuProbeError(code?: number): string {
+  switch (code) {
+    case 10003:
+    case 10014:
+    case 20003:
+      return "App ID 或 App Secret 无效，请检查应用凭据";
+    case 10004:
+    case 10012:
+      return "飞书应用未启用或已被停用";
+    case 10006:
+      return "应用尚未发布或未开通企业自建应用能力";
+    default:
+      return code !== undefined
+        ? `飞书凭据校验失败（错误码 ${code}），请核对 App ID、App Secret 与平台区域`
+        : "飞书凭据校验失败，请检查应用凭据与网络连接";
+  }
+}
+
+/**
+ * Probes Feishu/Lark credentials via `auth/v3/tenant_access_token/internal` (zero extra scopes),
+ * then performs a best-effort `tenant/v2/tenant/query` check if the app holds tenant read scope.
+ */
+export async function probeFeishuCredentials(params: {
+  region: FeishuRegion;
+  appId: string;
+  appSecret: string;
+  expectedTenantKey?: string;
+  apiBaseOverride?: string;
+}): Promise<FeishuAuthTestResponse> {
+  const apiBase = (
+    params.apiBaseOverride?.trim() || FEISHU_REGION_ENDPOINTS[params.region].apiBase
+  ).replace(/\/+$/, "");
+  const start = performance.now();
+
+  let tokenBody: TenantTokenPayload | null = null;
+  try {
+    tokenBody = (await fetchFeishuJson(`${apiBase}/open-apis/auth/v3/tenant_access_token/internal`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        app_id: params.appId,
+        app_secret: params.appSecret,
+      }),
+    })) as TenantTokenPayload | null;
+  } catch {
+    return {
+      ok: false,
+      latencyMs: Math.round(performance.now() - start),
+      error: "无法连接飞书开放平台，请检查网络出口与平台区域（飞书 / Lark）",
+    };
+  }
+
+  const latencyMs = Math.round(performance.now() - start);
+  if (
+    !tokenBody ||
+    typeof tokenBody !== "object" ||
+    tokenBody.code !== 0 ||
+    typeof tokenBody.tenant_access_token !== "string" ||
+    !tokenBody.tenant_access_token
+  ) {
+    return {
+      ok: false,
+      latencyMs,
+      error: mapFeishuProbeError(typeof tokenBody?.code === "number" ? tokenBody.code : undefined),
+    };
+  }
+
+  // Best-effort tenant_key check when the app also has tenant:tenant:readonly scope.
+  try {
+    const res = await fetch(`${apiBase}/open-apis/tenant/v2/tenant/query`, {
+      headers: {
+        Authorization: `Bearer ${tokenBody.tenant_access_token}`,
+        Accept: "application/json",
+      },
+      redirect: "error",
+      signal: AbortSignal.timeout(TENANT_PROBE_TIMEOUT_MS),
+    });
+    const contentType = res.headers.get("content-type") ?? "";
+    if (res.ok && contentType.includes("application/json")) {
+      const text = await res.text();
+      if (text.length <= MAX_BODY_BYTES) {
+        const tenantBody = JSON.parse(text) as TenantQueryPayload | null;
+        const tenant = tenantBody?.code === 0 ? tenantBody.data?.tenant : undefined;
+        const detectedTenantKey = cleanDisplayText(tenant?.tenant_key, 128);
+        const detectedTenantName = cleanDisplayText(tenant?.name, 80);
+        if (detectedTenantKey) {
+          const expected = params.expectedTenantKey?.trim() ?? "";
+          if (expected && detectedTenantKey !== expected) {
+            return {
+              ok: false,
+              latencyMs,
+              error: `企业租户标识不匹配：该应用属于「${detectedTenantName || detectedTenantKey}」`,
+              detectedTenantKey,
+              ...(detectedTenantName ? { detectedTenantName } : {}),
+              tenantKeyMatched: false,
+            };
+          }
+          return {
+            ok: true,
+            latencyMs,
+            detectedTenantKey,
+            ...(detectedTenantName ? { detectedTenantName } : {}),
+            ...(expected ? { tenantKeyMatched: true } : {}),
+          };
+        }
+      }
+    }
+  } catch {
+    // Missing tenant read scope or transient timeout is non-fatal for OAuth-only apps.
+  }
+
+  return { ok: true, latencyMs };
 }

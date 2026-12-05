@@ -1,6 +1,9 @@
 import { performance } from "node:perf_hooks";
 import {
   aiCircuitUpdateSchema,
+  feishuAuthClearInputSchema,
+  feishuAuthSettingsUpdateSchema,
+  feishuAuthTestInputSchema,
   type SystemStatusResponse,
   systemPermissionsUpdateSchema,
   systemSettingsUpdateSchema,
@@ -9,6 +12,13 @@ import { sessions } from "@optimax-starter/db/schema/console";
 import { count, gt, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { aiConfig, aiQueueSnapshot } from "../core/ai";
+import {
+  clearFeishuAuthSettingsTx,
+  getFeishuAuthSettingsPayload,
+  invalidateFeishuSettingsCache,
+  saveFeishuAuthSettingsTx,
+  testFeishuAuthSettings,
+} from "../core/feishu-settings";
 import {
   type Env,
   guarded,
@@ -161,6 +171,57 @@ export const systemRoutes = new Hono<Env>()
         });
         invalidateSystemSettingsCache();
         return c.json(updated);
+      });
+    },
+  )
+  .get("/system/auth/feishu", requirePermission("system:settings:read"), async (c) => {
+    const actor = c.get("actor");
+    return c.json(await getFeishuAuthSettingsPayload({ id: actor.id, role: actor.role }));
+  })
+  .put(
+    "/system/auth/feishu",
+    requireSuperAdmin,
+    requirePermission("system:settings:manage"),
+    jsonBody(
+      feishuAuthSettingsUpdateSchema,
+      (err) => err.issues[0]?.message || "请检查飞书登录配置参数",
+    ),
+    async (c) => {
+      const data = c.req.valid("json");
+      return guarded(c, async () => {
+        const updated = await db.transaction(async (tx) => {
+          const self = await lockSuperAdmin(tx, c.get("actor").id);
+          return saveFeishuAuthSettingsTx(tx, self, data, c.get("actor").actorSource);
+        });
+        invalidateFeishuSettingsCache();
+        return c.json(updated);
+      });
+    },
+  )
+  .post(
+    "/system/auth/feishu/test",
+    requireSuperAdmin,
+    requirePermission("system:settings:manage"),
+    jsonBody(feishuAuthTestInputSchema, (err) => err.issues[0]?.message || "请填写待测试的飞书凭据"),
+    async (c) => {
+      const data = c.req.valid("json");
+      return guarded(c, async () => c.json(await testFeishuAuthSettings(data)));
+    },
+  )
+  .post(
+    "/system/auth/feishu/clear",
+    requireSuperAdmin,
+    requirePermission("system:settings:manage"),
+    jsonBody(feishuAuthClearInputSchema, "缺少配置版本标识"),
+    async (c) => {
+      const data = c.req.valid("json");
+      return guarded(c, async () => {
+        const cleared = await db.transaction(async (tx) => {
+          const self = await lockSuperAdmin(tx, c.get("actor").id);
+          return clearFeishuAuthSettingsTx(tx, self, data, c.get("actor").actorSource);
+        });
+        invalidateFeishuSettingsCache();
+        return c.json(cleared);
       });
     },
   );

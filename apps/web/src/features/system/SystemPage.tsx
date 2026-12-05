@@ -33,6 +33,7 @@ import { AiModelSettingsCard } from "@/features/assistant/AiModelSettingsCard";
 import { hasPermission, useAccount } from "@/features/auth/session";
 import { useContentRefresh } from "@/features/refresh/WorkspaceRefresh";
 
+import { FEISHU_AUTH_SETTINGS_KEY, FeishuAuthSettingsCard } from "./FeishuAuthSettingsCard";
 import { JobsTab } from "./JobsTab";
 import { parseSystemSearch, SYSTEM_TAB_ITEMS } from "./search";
 import type { RegisterSettingsSection, SettingsSectionController } from "./settings-controller";
@@ -236,7 +237,12 @@ export function SystemPage() {
                   void runRefresh(() =>
                     Promise.all([
                       ...(canReadAi || canReadSettings ? [statusQuery.refetch()] : []),
-                      ...(canReadSettings ? [settingsQuery.refetch()] : []),
+                      ...(canReadSettings
+                        ? [
+                            settingsQuery.refetch(),
+                            cache.invalidateQueries({ queryKey: FEISHU_AUTH_SETTINGS_KEY }),
+                          ]
+                        : []),
                       ...(canReadJobs ? [cache.invalidateQueries({ queryKey: ["jobs"] })] : []),
                       // @starter:agent-start
                       cache.invalidateQueries({ queryKey: ["agent-status"] }),
@@ -304,6 +310,12 @@ export function SystemPage() {
               canManageSettings={canManageSettings}
               registerSection={registerSection}
             />
+            <div className="mt-4">
+              <FeishuAuthSettingsCard
+                canManageSettings={canManageSettings}
+                registerSection={registerSection}
+              />
+            </div>
             {/* @starter:agent-start */}
             <div className="mt-4">
               <AiModelSettingsCard
