@@ -1113,7 +1113,7 @@ aside nav[data-glide="on"] button.nav-rail-group-toggle[data-active="true"] {
   border-radius: 4px;
   background: var(--muted);
   font:
-    500 11px / 1 ui-monospace,
+    500 12px / 1 ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
@@ -1832,7 +1832,8 @@ a.domain-pending:hover {
   line-height: 24px;
 }
 .settings-card h2 svg {
-  color: var(--primary);
+  color: var(--muted-foreground);
+  opacity: 0.8;
 }
 .settings-fieldset {
   min-width: 0;

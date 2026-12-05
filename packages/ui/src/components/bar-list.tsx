@@ -201,7 +201,7 @@ function BarTooltipCard({
       <div className="mb-1.5 flex items-center justify-between gap-3 font-medium text-foreground">
         <span>{item.label}</span>
         {item.selected ? (
-          <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-medium text-accent-foreground">
+          <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-foreground">
             已筛选
           </span>
         ) : null}
@@ -282,7 +282,7 @@ function BarTooltipCard({
       )}
 
       {actionHint ? (
-        <div className="mt-1.5 border-t-[0.5px] border-border pt-1 text-[11px] text-muted-foreground">
+        <div className="mt-1.5 border-t-[0.5px] border-border pt-1 text-xs text-muted-foreground">
           {actionHint}
         </div>
       ) : null}
@@ -587,7 +587,7 @@ export function BarList({
             margin={{
               top: showValueLabels ? 22 : 8,
               right: 8,
-              left: resolvedShowAxis ? -14 : 4,
+              left: resolvedShowAxis ? 0 : 4,
               bottom: 4,
             }}
             onMouseLeave={() => setHoveredKey(null)}
@@ -618,7 +618,7 @@ export function BarList({
                 type="number"
                 domain={verticalDomain}
                 allowDecimals={false}
-                width={38}
+                width={40}
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
@@ -878,7 +878,7 @@ export function BarList({
             hide={!resolvedShowAxis}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
           />
           <YAxis
             yAxisId="label"

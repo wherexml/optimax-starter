@@ -117,7 +117,7 @@ export function AssetSwimlaneView({
                       <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
                     ) : null}
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  <div className="mt-0.5 truncate text-xs text-muted-foreground">
                     {lane.subtitle}
                   </div>
                 </div>
@@ -167,12 +167,12 @@ export function AssetSwimlaneView({
                             </span>
                             <div className="flex shrink-0 items-center gap-1">
                               {pathStep !== undefined ? (
-                                <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground tabular-nums">
+                                <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
                                   {pathStep}
                                 </span>
                               ) : null}
                               {hop !== undefined ? (
-                                <span className="rounded bg-card px-1 py-0.5 text-[10px] text-muted-foreground tabular-nums">
+                                <span className="rounded bg-card px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">
                                   {hop}跳
                                 </span>
                               ) : null}
@@ -183,7 +183,7 @@ export function AssetSwimlaneView({
                             {node.label}
                           </div>
 
-                          <div className="mt-1 flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground">
+                          <div className="mt-1 flex items-center justify-between gap-1.5 text-xs text-muted-foreground">
                             <span className="inline-flex min-w-0 items-center gap-1">
                               <AssetDomainDot color={domColor} />
                               <span className="truncate">{node.domain}</span>

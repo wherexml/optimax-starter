@@ -202,7 +202,7 @@ function ProfileCard({
   return (
     <section className="settings-card" aria-labelledby={id}>
       <h2 id={id}>
-        <User size={18} aria-hidden="true" />
+        <User size={16} aria-hidden="true" />
         账户信息
       </h2>
       <Form {...form}>
@@ -310,7 +310,7 @@ function SecurityCard({
   return (
     <section className="settings-card" aria-labelledby={id}>
       <h2 id={id}>
-        <Shield size={18} aria-hidden="true" />
+        <Shield size={16} aria-hidden="true" />
         安全设置
       </h2>
       <Form {...form}>
@@ -390,7 +390,7 @@ function AppearanceCard() {
   return (
     <section className="settings-card" aria-labelledby={id}>
       <h2 id={id}>
-        <Monitor size={18} aria-hidden="true" />
+        <Monitor size={16} aria-hidden="true" />
         界面外观
       </h2>
       <div className="flex flex-col gap-4">
@@ -449,7 +449,7 @@ function SessionsCard({ accountId }: { accountId: number }) {
     <section className="settings-card" aria-labelledby={id}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="m-0 flex items-center gap-2 text-base font-semibold leading-6">
-          <Laptop size={18} aria-hidden="true" className="text-primary" />
+          <Laptop size={16} aria-hidden="true" className="text-muted-foreground opacity-80" />
           在线会话
         </h2>
         {otherCount > 0 && (
@@ -500,9 +500,9 @@ function SessionsCard({ accountId }: { accountId: number }) {
                   登录于 {formatSessionTime(s.createdAt)}，到期于{" "}
                   {formatSessionTime(s.expiresAt)}
                 </p>
-                <p className="m-0 mt-0.5 text-xs leading-[18px] text-muted-foreground tabular-nums">
-                  IP {s.ipAddress || "未知"} · 最近活动{" "}
-                  {s.lastSeenAt ? formatSessionTime(s.lastSeenAt) : "—"}
+                <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-[18px] text-muted-foreground tabular-nums">
+                  <span>IP {s.ipAddress || "未知"}</span>
+                  <span>最近活动 {s.lastSeenAt ? formatSessionTime(s.lastSeenAt) : "—"}</span>
                 </p>
               </div>
               {!s.current && (

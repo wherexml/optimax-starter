@@ -154,7 +154,7 @@ export function DonutChart({
               <strong className="text-xl leading-none font-semibold tracking-tight text-foreground tabular-nums">
                 {displayCenterValue}
               </strong>
-              <span className="mt-1 max-w-[82px] truncate text-[11px] leading-tight text-muted-foreground">
+              <span className="mt-1 max-w-[82px] truncate text-xs leading-tight text-muted-foreground">
                 {displayCenterLabel}
               </span>
             </div>

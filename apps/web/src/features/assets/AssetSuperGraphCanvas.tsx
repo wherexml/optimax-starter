@@ -1608,7 +1608,7 @@ export function AssetSuperGraphCanvas({
               intentRef.current = "user";
               animateToCamera({ scale: 1, tx: width / 2 - targetX, ty: height / 2 - targetY }, 280);
             }}
-            className="min-w-[44px] px-1.5 text-center font-mono text-[11px] text-foreground tabular-nums hover:text-primary"
+            className="min-w-[44px] px-1.5 text-center font-mono text-xs text-foreground tabular-nums hover:text-primary"
           >
             {zoomPercent}%
           </button>
@@ -1701,7 +1701,7 @@ export function AssetSuperGraphCanvas({
                 底座依赖
               </span>
             </div>
-            <div className="border-t-[0.5px] border-border pt-1.5 text-[11px] leading-4 text-muted-foreground">
+            <div className="border-t-[0.5px] border-border pt-1.5 text-xs leading-4 text-muted-foreground">
               滚轮缩放画布，拖拽空白平移，按住节点可拖拽微调坐标；双击其他资产可跳转详情
             </div>
           </div>
@@ -1771,7 +1771,7 @@ function NodeHoverCard({
       <div className="mt-1 tabular-nums text-muted-foreground">
         上游输入 {upstream.toLocaleString()} 条 | 下游流向 {downstream.toLocaleString()} 条
       </div>
-      <div className="mt-1.5 border-t-[0.5px] border-border pt-1.5 text-[11px] text-muted-foreground">
+      <div className="mt-1.5 border-t-[0.5px] border-border pt-1.5 text-xs text-muted-foreground">
         点击查看上下游明细；按住节点可直接拖拽调整位置
       </div>
     </>
@@ -1802,7 +1802,7 @@ function DomainHoverCard({
         <span>已登记 {domain.registeredCount} 项</span>
         <span>待复核 {domain.pendingCount} 项</span>
       </div>
-      <div className="mt-1.5 border-t-[0.5px] border-border pt-1.5 text-[11px] text-muted-foreground">
+      <div className="mt-1.5 border-t-[0.5px] border-border pt-1.5 text-xs text-muted-foreground">
         点击业务域胶囊可在图谱中聚焦该域全部节点
       </div>
     </>

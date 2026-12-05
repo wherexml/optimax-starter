@@ -128,8 +128,9 @@ export function AttachmentPanel({
                 <p className="m-0 truncate text-sm font-medium" title={row.originalName}>
                   {row.originalName}
                 </p>
-                <p className="m-0 text-xs leading-[18px] text-muted-foreground tabular-nums">
-                  {formatBytes(row.sizeBytes)} · {formatTime(row.createdAt)}
+                <p className="m-0 flex flex-wrap items-center gap-x-2.5 text-xs leading-[18px] text-muted-foreground tabular-nums">
+                  <span>{formatBytes(row.sizeBytes)}</span>
+                  <span>{formatTime(row.createdAt)}</span>
                 </p>
               </div>
               <Button asChild variant="ghost" size="icon" className="h-8 w-8 shrink-0">

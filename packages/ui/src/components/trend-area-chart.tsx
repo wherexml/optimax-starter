@@ -207,13 +207,13 @@ export function TrendAreaChart<T extends string = string>({
         >
           {summaryMetrics.map((metric) => (
             <div key={metric.label} className="bg-card px-3 py-2">
-              <div className="text-[11px] text-muted-foreground">{metric.label}</div>
+              <div className="text-xs text-muted-foreground">{metric.label}</div>
               <div className="mt-0.5 flex items-baseline gap-1.5">
                 <span className="text-[15px] font-semibold text-foreground tabular-nums">
                   {metric.value}
                 </span>
                 {metric.hint ? (
-                  <span className="truncate text-[11px] text-muted-foreground">{metric.hint}</span>
+                  <span className="truncate text-xs text-muted-foreground">{metric.hint}</span>
                 ) : null}
               </div>
             </div>
@@ -250,7 +250,7 @@ export function TrendAreaChart<T extends string = string>({
         <div className="min-w-0 w-full select-none" style={{ height }}>
           <ResponsiveContainer width="100%" height={height} minWidth={0}>
             {activeChartType === "bar" ? (
-              <BarChart data={[...data]} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <BarChart data={[...data]} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid
                   vertical={false}
                   stroke="var(--border)"
@@ -300,7 +300,7 @@ export function TrendAreaChart<T extends string = string>({
                 })}
               </BarChart>
             ) : (
-              <AreaChart data={[...data]} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <AreaChart data={[...data]} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   {series.map((s) => {
                     const palette = DATA_TONE_STYLES[s.tone ?? "brand"];

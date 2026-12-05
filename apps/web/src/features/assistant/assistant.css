@@ -28,7 +28,7 @@
 .nav-assistant-hint {
   flex: none;
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--warning-foreground);
 }
 .compact .nav-assistant-hint {
@@ -228,13 +228,13 @@
   cursor: default;
 }
 .pi-count {
-  min-width: 16px;
-  padding: 0 4px;
+  min-width: 18px;
+  padding: 0 5px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-foreground);
-  font-size: 10px;
-  line-height: 16px;
+  font-size: 12px;
+  line-height: 18px;
   text-align: center;
 }
 .pi-button {
@@ -356,7 +356,7 @@
 .pi-rail-section {
   margin: 10px 4px 4px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .pi-rail-empty {
@@ -418,7 +418,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 .pi-session-scope {
   overflow: hidden;
@@ -622,7 +622,7 @@
 }
 .pi-entity-chip[data-compact] {
   padding: 0 5px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .pi-entity-chip:hover {
   border-color: var(--primary);
@@ -736,7 +736,7 @@
   align-items: center;
   gap: 4px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 .pi-msg-assistant {
   display: grid;
@@ -921,7 +921,7 @@
   padding: 4px 10px;
   border-bottom: 0.5px solid var(--hairline);
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 .pi-code-header button,
 .rich-json header button,
@@ -935,7 +935,7 @@
   background: transparent;
   color: var(--muted-foreground);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .pi-code pre {
@@ -1229,7 +1229,7 @@
   align-items: center;
   gap: 5px;
   color: var(--accent-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .pi-quote-clear {
@@ -1284,7 +1284,7 @@
   align-items: center;
   gap: 4px;
   color: var(--accent-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .pi-msg-user-quote .pi-quote-markdown {
@@ -1319,7 +1319,7 @@
 }
 .pi-token-hint {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .pi-send {
@@ -1408,7 +1408,7 @@
 .pi-command-heading {
   padding: 4px 8px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 .pi-command-menu button {
   display: grid;
@@ -1483,7 +1483,7 @@
   padding: 4px 8px;
   border-bottom: 0.5px solid var(--hairline);
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 .rich-data-table-count {
   margin-right: auto;

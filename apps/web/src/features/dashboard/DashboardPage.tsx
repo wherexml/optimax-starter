@@ -1274,7 +1274,7 @@ function ModuleOverviewPanel({
                               search={(row.search ?? {}) as never}
                               className="flex items-center gap-2 text-foreground no-underline hover:text-primary hover:underline"
                             >
-                              <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+                              <span className="hidden font-mono text-xs text-muted-foreground tabular-nums sm:inline">
                                 {row.code}
                               </span>
                               <span className="truncate font-medium">{row.title}</span>
@@ -1499,7 +1499,7 @@ function RecentActivityList({
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   <time dateTime={e.at}>{relativeTime(e.at, timeZone)}</time>
                   {e.actorSource === "agent" ? (
-                    <span className="inline-flex h-[18px] items-center gap-1 rounded-[4px] border-[0.5px] border-border bg-[var(--surface-subtle)] px-1.5 text-[11px] font-medium text-muted-foreground">
+                    <span className="inline-flex h-[20px] items-center gap-1 rounded-[4px] border-[0.5px] border-border bg-[var(--surface-subtle)] px-1.5 text-xs font-medium text-muted-foreground">
                       <Bot className="size-3 opacity-80" aria-hidden="true" />
                       Agent
                     </span>
@@ -1845,7 +1845,7 @@ function GovernanceView({
                             return (
                               <tr key={job.id} className="transition-colors hover:bg-muted/50">
                                 <td className="px-3 py-2 font-medium text-foreground">
-                                  <span className="mr-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+                                  <span className="mr-1.5 font-mono text-xs text-muted-foreground tabular-nums">
                                     #{job.id}
                                   </span>
                                   <span>{JOB_TYPE_LABELS[job.type] ?? job.type}</span>
@@ -1905,7 +1905,7 @@ function GovernanceView({
                         search={{ status: "active" } as never}
                         className="bg-card px-3.5 py-2.5 text-inherit no-underline transition-colors hover:bg-muted/40"
                       >
-                        <div className="text-[11px] text-muted-foreground">启用账户</div>
+                        <div className="text-xs text-muted-foreground">启用账户</div>
                         <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
                           {activeAccountsCount}
                         </div>
@@ -1915,7 +1915,7 @@ function GovernanceView({
                         search={{ status: "disabled" } as never}
                         className="bg-card px-3.5 py-2.5 text-inherit no-underline transition-colors hover:bg-muted/40"
                       >
-                        <div className="text-[11px] text-muted-foreground">已停用账户</div>
+                        <div className="text-xs text-muted-foreground">已停用账户</div>
                         <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
                           {disabledAccountsCount}
                         </div>

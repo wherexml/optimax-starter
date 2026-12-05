@@ -170,13 +170,13 @@ export function AssetLedgerAnalyticsPanel({
                   onClick={() => {
                     for (const d of activeDomains) onToggleDomain(d);
                   }}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-accent"
                 >
                   <span>已选 {activeDomains.length} 项</span>
                   <X size={11} aria-hidden="true" />
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-2.5 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-2.5 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
                     已登记
@@ -216,13 +216,13 @@ export function AssetLedgerAnalyticsPanel({
                   onClick={() => {
                     for (const o of activeOwners) onToggleOwner(o);
                   }}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-accent"
                 >
                   <span>已选 {activeOwners.length} 项</span>
                   <X size={11} aria-hidden="true" />
                 </button>
               ) : (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {hasAnyPending ? "待复核数" : "资产规模"}
                 </span>
               )}

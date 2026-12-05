@@ -746,7 +746,7 @@ function SkeletonRefreshShowcase() {
               <tbody className="divide-y divide-border/60">
                 {PREVIEW_ROWS.map((row) => (
                   <tr key={row.id}>
-                    <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground tabular-nums">
+                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground tabular-nums">
                       {row.id}
                     </td>
                     <td className="px-3 py-2 font-medium text-foreground">{row.name}</td>

@@ -364,7 +364,7 @@ export function AssetTopologyGraph({
                       {p.nodeIds.length} 节点
                     </Badge>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1 font-mono text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-1 font-mono text-xs text-muted-foreground">
                     {p.nodeIds.map((nid, idx) => {
                       const nodeObj = nodeMap.get(nid);
                       return (
@@ -491,7 +491,7 @@ function TopologySelectionInspector({
               aria-pressed={activeAnchor}
               onClick={() => onFocusNode(anchorId)}
               className={cn(
-                "inline-flex h-6 items-center gap-1.5 rounded-md border-[0.5px] px-2 text-[11px] font-medium transition-colors",
+                "inline-flex h-6 items-center gap-1.5 rounded-md border-[0.5px] px-2 text-xs font-medium transition-colors",
                 activeAnchor
                   ? "border-primary bg-card text-foreground shadow-2xs"
                   : sameDom
@@ -649,7 +649,7 @@ function TopologySelectionInspector({
 
           {selected.objectType === "OwnerTeam" && teamMembers.length > 0 ? (
             <div className="space-y-1.5 border-t-[0.5px] border-border pt-2">
-              <div className="text-[11px] font-medium text-muted-foreground">
+              <div className="text-xs font-medium text-muted-foreground">
                 该团队纳管资产抽样（共 {teamMembers.length} 项，点击在画布定位）
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -658,7 +658,7 @@ function TopologySelectionInspector({
                     key={m.id}
                     type="button"
                     onClick={() => onFocusNode(m.id)}
-                    className="inline-flex items-center gap-1 rounded border-[0.5px] border-border bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] text-foreground hover:border-primary"
+                    className="inline-flex items-center gap-1 rounded border-[0.5px] border-border bg-[var(--surface-subtle)] px-2 py-0.5 text-xs text-foreground hover:border-primary"
                   >
                     <AssetShapeGlyph visualKey={resolveVisualKey(m)} size={10} />
                     <span className="font-mono">{m.code}</span>
@@ -670,12 +670,12 @@ function TopologySelectionInspector({
           ) : (
             <div className="grid grid-cols-1 gap-2 border-t-[0.5px] border-border pt-2 md:grid-cols-2">
               <div className="space-y-1">
-                <div className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
                   <ArrowDownToLine className="size-3 text-primary" />
                   上游依赖输入 ({incoming.length})
                 </div>
                 {incoming.length === 0 ? (
-                  <div className="text-[11px] text-muted-foreground">当前节点为链路源头</div>
+                  <div className="text-xs text-muted-foreground">当前节点为链路源头</div>
                 ) : (
                   <div className="flex flex-wrap gap-1">
                     {incoming.slice(0, 6).map(({ node, linkLabel }) => (
@@ -684,7 +684,7 @@ function TopologySelectionInspector({
                         type="button"
                         title={linkLabel}
                         onClick={() => onSelectNode(node.id, { focus: true })}
-                        className="inline-flex items-center gap-1 rounded border-[0.5px] border-border bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11px] text-foreground hover:border-primary"
+                        className="inline-flex items-center gap-1 rounded border-[0.5px] border-border bg-[var(--surface-subtle)] px-1.5 py-0.5 text-xs text-foreground hover:border-primary"
                       >
                         <AssetShapeGlyph visualKey={resolveVisualKey(node)} size={10} />
                         {node.objectType === "OwnerTeam" ? (
@@ -707,12 +707,12 @@ function TopologySelectionInspector({
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
                   <ArrowUpFromLine className="size-3 text-[var(--warning-solid,#d97706)]" />
                   下游流向与归属 ({outgoing.length})
                 </div>
                 {outgoing.length === 0 ? (
-                  <div className="text-[11px] text-muted-foreground">当前节点为终端汇总节点</div>
+                  <div className="text-xs text-muted-foreground">当前节点为终端汇总节点</div>
                 ) : (
                   <div className="flex flex-wrap gap-1">
                     {outgoing.slice(0, 6).map(({ node, linkLabel }) => (
@@ -721,7 +721,7 @@ function TopologySelectionInspector({
                         type="button"
                         title={linkLabel}
                         onClick={() => onSelectNode(node.id, { focus: true })}
-                        className="inline-flex items-center gap-1 rounded border-[0.5px] border-border bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11px] text-foreground hover:border-primary"
+                        className="inline-flex items-center gap-1 rounded border-[0.5px] border-border bg-[var(--surface-subtle)] px-1.5 py-0.5 text-xs text-foreground hover:border-primary"
                       >
                         <AssetShapeGlyph visualKey={resolveVisualKey(node)} size={10} />
                         {node.objectType === "OwnerTeam" ? (

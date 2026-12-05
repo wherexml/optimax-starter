@@ -68,7 +68,7 @@ export function ApiTokensCard({ account }: { account: Account }) {
     <section className="settings-card" aria-labelledby={id}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="m-0 flex items-center gap-2 text-base font-semibold leading-6">
-          <KeyRound size={18} aria-hidden="true" className="text-primary" />
+          <KeyRound size={16} aria-hidden="true" className="text-muted-foreground opacity-80" />
           API 密钥
         </h2>
         <Button ref={createTrigger} type="button" variant="outline" size="sm" onClick={() => setCreating(true)}>
@@ -109,10 +109,11 @@ export function ApiTokensCard({ account }: { account: Account }) {
                   <p className="m-0 mt-1 text-xs leading-[18px] text-muted-foreground" title={t.scopes.join(", ")}>
                     权限：{t.scopes.map((s) => PERMISSION_LABELS.get(s) ?? s).join("、") || "—"}
                   </p>
-                  <p className="m-0 mt-0.5 text-xs leading-[18px] text-muted-foreground tabular-nums">
-                    最近使用 {formatTime(t.lastUsedAt)}
-                    {t.lastUsedIp ? ` · IP ${t.lastUsedIp}` : ""} · 到期于 {formatTime(t.expiresAt)}
-                    {t.revokedAt ? ` · 撤销于 ${formatTime(t.revokedAt)}` : ""}
+                  <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-[18px] text-muted-foreground tabular-nums">
+                    <span>最近使用 {formatTime(t.lastUsedAt)}</span>
+                    {t.lastUsedIp ? <span>IP {t.lastUsedIp}</span> : null}
+                    <span>到期于 {formatTime(t.expiresAt)}</span>
+                    {t.revokedAt ? <span>撤销于 {formatTime(t.revokedAt)}</span> : null}
                   </p>
                 </div>
                 {state === "active" && (
