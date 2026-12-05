@@ -11,7 +11,8 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
@@ -169,6 +170,55 @@ export function DataTable<T extends { id: number }>({
   const { scrollContainerRef, handleScroll, scrollTop, viewportHeight } = useVirtualViewport({
     enabled: true,
   });
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const assignScrollRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollContainerRef(node);
+      setScrollEl(node);
+    },
+    [scrollContainerRef],
+  );
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const syncHorizontalOverflow = useCallback(() => {
+    if (!scrollEl) return;
+    const next = scrollEl.scrollLeft + scrollEl.clientWidth < scrollEl.scrollWidth - 1;
+    setCanScrollRight((prev) => (prev === next ? prev : next));
+  }, [scrollEl]);
+
+  useEffect(() => {
+    if (!scrollEl) return;
+    syncHorizontalOverflow();
+    const ro = new ResizeObserver(syncHorizontalOverflow);
+    ro.observe(scrollEl);
+    const tableEl = scrollEl.querySelector("table");
+    if (tableEl) ro.observe(tableEl);
+    return () => ro.disconnect();
+  }, [scrollEl, syncHorizontalOverflow, columns.length, data.length]);
+
+  const getColumnLayoutClass = (columnId: string, meta: unknown, isHeader: boolean) => {
+    const customClass =
+      meta && typeof meta === "object" && "className" in meta && typeof meta.className === "string"
+        ? meta.className
+        : undefined;
+    if (columnId === "select") return cn("w-11 min-w-11 max-w-11", customClass);
+    if (columnId === "action" || columnId === "actions") {
+      return cn(
+        "w-[1%] whitespace-nowrap sticky right-0",
+        isHeader
+          ? "z-20 bg-[var(--surface-subtle)]"
+          : "z-10 bg-card group-hover/row:bg-[var(--surface-subtle)] group-data-[state=selected]/row:bg-accent",
+        canScrollRight
+          ? isHeader
+            ? "shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] dark:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)]"
+            : "shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] group-last/row:shadow-[-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(33_32_28/0.12)] dark:shadow-[inset_0_-0.5px_0_var(--hairline),-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)] dark:group-last/row:shadow-[-1px_0_0_var(--hairline),-6px_0_12px_-6px_rgb(0_0_0/0.45)]"
+          : isHeader
+            ? "shadow-[inset_0_-0.5px_0_var(--hairline)]"
+            : "shadow-[inset_0_-0.5px_0_var(--hairline)] group-last/row:shadow-none",
+        customClass,
+      );
+    }
+    return customClass;
+  };
   const rows = table.getRowModel().rows;
   const shouldVirtualizeRows = rows.length >= 80;
   const virtualWindow = useVirtualRows({
@@ -241,8 +291,11 @@ export function DataTable<T extends { id: number }>({
       )}
       {/* 表格主体：≥80 行虚拟化时限定视口高度，滚动发生在本容器内，clientHeight 才能裁剪渲染窗口 */}
       <div
-        ref={scrollContainerRef}
-        onScroll={handleScroll}
+        ref={assignScrollRef}
+        onScroll={(e) => {
+          handleScroll(e);
+          syncHorizontalOverflow();
+        }}
         data-slot="datatable-scroll"
         className={
           shouldVirtualizeRows
@@ -252,16 +305,19 @@ export function DataTable<T extends { id: number }>({
       >
         <Table
           style={enableColumnResize ? { width: table.getCenterTotalSize() } : undefined}
-          // 内层 overflow-auto 会截获 sticky 表头；虚拟化时交给外层滚动容器统一处理。
-          containerClassName={shouldVirtualizeRows ? "overflow-visible" : undefined}
+          // 统一由外层 datatable-scroll 承担横向与纵向滚动，保障 sticky 表头与操作列同一滚轴生效。
+          containerClassName="overflow-visible"
         >
-          <TableHeader className={shouldVirtualizeRows ? "sticky top-0 z-10" : undefined}>
+          <TableHeader className={shouldVirtualizeRows ? "sticky top-0 z-20" : undefined}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    className="relative select-none group"
+                    className={cn(
+                      "relative select-none group",
+                      getColumnLayoutClass(header.column.id, header.column.columnDef.meta, true),
+                    )}
                     aria-sort={
                       header.column.getIsSorted() === "asc"
                         ? "ascending"
@@ -385,6 +441,11 @@ export function DataTable<T extends { id: number }>({
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
+                        className={getColumnLayoutClass(
+                          cell.column.id,
+                          cell.column.columnDef.meta,
+                          false,
+                        )}
                         style={
                           enableColumnResize
                             ? {

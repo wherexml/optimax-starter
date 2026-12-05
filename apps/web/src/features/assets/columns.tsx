@@ -9,6 +9,7 @@ export const assetColumns: ColumnDef<Asset>[] = [
     accessorKey: "id",
     header: "编号",
     enableSorting: true,
+    meta: { className: "w-[108px] whitespace-nowrap" },
     cell: (c) => (
       <span className="font-mono text-xs text-muted-foreground tabular-nums">
         AS-{String(c.getValue()).padStart(3, "0")}
@@ -29,6 +30,7 @@ export const assetColumns: ColumnDef<Asset>[] = [
     accessorKey: "stage",
     header: "登记状态",
     enableSorting: true,
+    meta: { className: "w-[120px] whitespace-nowrap" },
     cell: (c) => (
       <Badge variant={c.getValue() === "已登记" ? "brand" : "warning"}>
         {String(c.getValue())}
