@@ -3,8 +3,9 @@ import { serve } from "@hono/node-server";
 import app from "./index";
 import { startJobWorker, stopJobWorker } from "./core/jobs";
 
+const host = process.env.HOST?.trim() || "0.0.0.0";
 const port = Number(process.env.PORT) || 38141;
-const server = serve({ fetch: app.fetch, hostname: "0.0.0.0", port }, (info) => {
+const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
   console.log(`API listening on http://${info.address}:${info.port}`);
   if (startJobWorker()) console.log("Background job worker started");
 });

@@ -105,7 +105,10 @@ services:
       VITE_SERVER_URL: ${VITE_SERVER_URL:-http://127.0.0.1:${API_PORT:-38141}}
       VITE_APP_SLUG: ${VITE_APP_SLUG:-optimax-starter}
       VITE_APP_TITLE: ${VITE_APP_TITLE:-OptiMax}
+      VITE_APP_TAGLINE: ${VITE_APP_TAGLINE:-}
       VITE_ENABLE_DEMOS: ${VITE_ENABLE_DEMOS:-true}
+      VITE_ENABLE_JOBS: ${VITE_ENABLE_JOBS:-true}
+      VITE_ENABLE_API_TOKENS: ${VITE_ENABLE_API_TOKENS:-true}
     command: ["sh", "-ec", "cd apps/web && exec bun run dev"]
 volumes:
   data:

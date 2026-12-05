@@ -42,8 +42,20 @@ async function run() {
   };
 
   try {
+    // 0. Same-origin SPA assets must return HTTP 200 (guards against varlock leaking public URL errors).
+    const failedAssets = [];
+    page.on("response", (res) => {
+      if (res.url().startsWith(`${BASE_URL}/assets/`) && res.status() >= 400) {
+        failedAssets.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
     // 1. Login on /login
     await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+    if (failedAssets.length > 0) {
+      throw new Error(`静态资源加载失败（检查 SERVE_WEB_DIST / varlock @public）: ${failedAssets.join(", ")}`);
+    }
+    record("same-origin-spa-assets-200");
     await page.fill('input[autocomplete="username"]', USERNAME);
     await page.fill('input[autocomplete="current-password"]', PASSWORD);
     await Promise.all([

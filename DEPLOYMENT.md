@@ -34,11 +34,15 @@
 | --- | --- | --- | --- | --- | --- |
 | `VITE_APP_SLUG` | `web` / `apps/web/src/config/app-config.ts` | 项目英文短标识与本地存储前缀 | 默认 `optimax-starter` | 构建/开发 | 公开 |
 | `VITE_APP_TITLE` | `web` / `apps/web/src/config/app-config.ts` | 侧栏品牌显示名称 | 默认 `OptiMax` | 构建/开发 | 公开 |
+| `VITE_APP_TAGLINE` | `web` / `apps/web/src/config/app-config.ts` | 登录页左侧自定义简介文案 | 空（非默认标题自动使用通用文案） | 构建/开发 | 公开 |
 | `VITE_ENABLE_DEMOS` | `web` / `apps/web/src/config/app-config.ts` | 控制 `/demo/*` 与侧栏 Demo 分组显隐 | 开发默认 `true`，生产固定 `false` | 构建/开发 | 公开 |
+| `VITE_ENABLE_JOBS` | `web` / `apps/web/src/config/app-config.ts` | 控制 `/system` 后台任务页签与快捷检索显隐 | 默认 `true` | 构建/开发 | 公开 |
+| `VITE_ENABLE_API_TOKENS` | `web` / `apps/web/src/config/app-config.ts` | 控制 `/settings` 个人 API 密钥卡片显隐 | 默认 `true` | 构建/开发 | 公开 |
 | `WEB_PORT` / `API_PORT` | `compose.yaml`、`apps/web/vite.config.ts`、`scripts/verify-*.py` | 本地相邻五位监听端口 | 默认 `38140` / `38141` | 运行（本地） | 内部 |
 | `API_PROXY_TARGET` | `web` / `apps/web/vite.config.ts` | Vite `/console` 同源代理转发地址 | 默认 `http://api:${API_PORT}` | 运行（本地） | 内部 |
+| `HOST` | `api` / `apps/server/src/node.ts` | 服务端监听地址；容器桥接默认 `0.0.0.0`，宿主机网络模式（`--network host`）建议设为 `127.0.0.1` | 默认 `0.0.0.0` | 运行 | 公开 |
 | `PROD_PORT` | `compose.prod.yaml`、`scripts/deploy-production.sh` | 生产容器绑定宿主机回环端口 | 默认 `38140` | 部署/运行 | 内部 |
-| `CORS_ORIGIN` | `api` / `apps/server/src/core/config.ts` | 非 GET 请求 `Origin` 强校验基准 URL | 必填；本地默认 `http://127.0.0.1:38140` | 运行 | 内部 |
+| `CORS_ORIGIN` | `api` / `apps/server/src/core/config.ts` | 非 GET 请求 `Origin` 强校验基准 URL（`apps/server/.env.schema` 标记 `@public`，避免同源静态 JS 触发 varlock 误报） | 必填；本地默认 `http://127.0.0.1:38140` | 运行 | 公开 |
 | `SESSION_COOKIE_NAME` | `api` / `apps/server/src/core/config.ts` | HttpOnly Session Cookie 名称 | 本地默认 `optimax_console`；生产预检强制要求改为项目专属名 | 运行 | 内部 |
 | `STARTER_DB_PASSWORD` | `db`、`api` | PostgreSQL `starter` 库连接密码（不少于 16 位） | 必填，随机生成 | 运行 | 密钥 |
 | `STARTER_SEED_DEMO` | `api` / `apps/server/src/core/seed.ts` | 是否幂等写入演示管理员与 12 条示例资产 | 本地默认 `true`；生产强制 `false` | 运行 | 内部 |
@@ -84,7 +88,7 @@
 | 配置预检 | `./scripts/deploy-production.sh --check` | 存在私有 `.env.production`，已关闭演示种子与默认密码 | 输出 `PASS precheck` | 停止发布，不触碰线上容器 |
 | 备份与校验 | `deploy-production.sh` 自动执行 `pg_dump` 至 `.deploy-state/backups/` | `db` 容器在线且磁盘空间充足 | 非空 `.sql.gz` 归档及 `PASS backup_db` | 备份为空或失败立即终止构建与激活 |
 | 首次部署 / 增量发布 | `./scripts/deploy-production.sh --deploy <commit-sha>`（或 GitHub Actions `Deploy Production`） | CI `Application release gate` 通过，目标机器具备 Docker Compose v2 | `/healthz` 返回 `200`、匿名 `/console/me` 返回 `401`、`/login` 返回 SPA HTML，写入 `.deploy-state/accepted-sha` | 激活前失败不回滚健康生产；激活后冒烟失败自动回切上一 `accepted-sha` |
-| 数据迁移 | `compose.prod.yaml` 启动时无条件执行 `db:migrate:deploy`（不再回退 `db:push`） | 已通过 `bun run db:generate` 提交迁移 SQL 并完成备份 | 迁移退出码 `0` 且 `/healthz` 正常 | 回切旧镜像并按备份恢复说明人工核查 |
+| 数据迁移 | `compose.prod.yaml` 启动时无条件执行轻量 `db:migrate:deploy`（`packages/db/src/migrate-deploy.ts` 直接调用 `drizzle-orm/node-postgres/migrator`，生产镜像无需 `drizzle-kit`；绝不回退 `db:push`） | 已通过 `bun run db:generate` 提交迁移 SQL 并完成备份 | 迁移退出码 `0` 且 `/healthz` 正常 | 回切旧镜像并按备份恢复说明人工核查 |
 | 代码回滚 | `./scripts/deploy-production.sh --rollback [<previous-sha>]`（或 `Deploy Production` 填入 `rollback_commit`） | 本地存在上一已验收镜像 `<project>:<previous-sha>` 且数据库向后兼容 | `PASS rolled back to accepted SHA` 且冒烟通过 | 保留日志与 `.deploy-state/`，升级人工处理 |
 | 数据恢复 | 停止 `app` 写入后用 `gunzip -c <backup.sql.gz> \| docker compose -f compose.prod.yaml exec -T db psql -U starter -d starter` | 明确授权、已确认恢复点 | 核心表行数与业务抽样核验通过 | 停止继续写入，保留原库卷快照 |
 
@@ -287,6 +291,8 @@ API 冒烟应覆盖：
 ## API 运行时
 
 - 预览环境用 Node 24 运行 API，并配置了重启策略和健康检查；说明见 [RUNTIME.md](./RUNTIME.md)。
+- **低内存 VPS 复用宿主机 PostgreSQL 时的监听边界**：若目标服务器内存紧张（如 2–4 GB）而使用 `--network host` 复用宿主机 PostgreSQL，务必在环境变量显式指定 `HOST=127.0.0.1` 与独立五位 `PORT`（如 `18040`），仅允许宿主机 Nginx/Caddy 反代回环访问，避免容器以默认 `0.0.0.0` 直接裸露端口到公网。
+- **生产镜像瘦身与 BuildKit**：`Dockerfile.prod` 通过独立 `prod-deps` 阶段执行 `bun install --frozen-lockfile --production --ignore-scripts`，运行镜像不包含 `playwright`、`typescript`、`vitest`、`biome`、`drizzle-kit`、`vite` 等开发依赖；在较旧 Docker 宿主机上执行 `docker build` / `docker compose build` 时建议显式传入 `DOCKER_BUILDKIT=1`，确保 `# syntax=docker/dockerfile:1` 与多阶段缓存正常生效。
 
 ## 可选服务端模型 API
 

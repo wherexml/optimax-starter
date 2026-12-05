@@ -21,7 +21,10 @@ services:
       args:
         VITE_APP_SLUG: ${VITE_APP_SLUG:-optimax-starter}
         VITE_APP_TITLE: ${VITE_APP_TITLE:-OptiMax}
+        VITE_APP_TAGLINE: ${VITE_APP_TAGLINE:-}
         VITE_ENABLE_DEMOS: "false"
+        VITE_ENABLE_JOBS: ${VITE_ENABLE_JOBS:-true}
+        VITE_ENABLE_API_TOKENS: ${VITE_ENABLE_API_TOKENS:-true}
         VITE_SERVER_URL: ${CORS_ORIGIN:?Set CORS_ORIGIN in .env.production}
     image: ${STARTER_PROD_IMAGE:-optimax-starter-prod:release}
     depends_on:
@@ -30,6 +33,7 @@ services:
     ports: ["127.0.0.1:${PROD_PORT:-38140}:38140"]
     environment:
       NODE_ENV: production
+      HOST: ${HOST:-0.0.0.0}
       PORT: 38140
       CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN in .env.production}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:?Set SESSION_COOKIE_NAME in .env.production}

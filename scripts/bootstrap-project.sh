@@ -15,8 +15,12 @@ usage() {
 
 选项:
   --title "项目名称"      侧栏与登录页标题（默认由 slug 生成）
+  --tagline "项目简介"    登录页左侧简介文案（省略时非默认标题自动使用精简通用文案）
   --web-port <port>      Web 端口（API 为其 +1）；省略时从 38150 起自动扫描空闲相邻端口
   --no-demos             关闭 Demo 菜单（写入 VITE_ENABLE_DEMOS=false）
+  --no-jobs              关闭后台任务页签与队列 worker（写入 VITE_ENABLE_JOBS=false 与 STARTER_JOBS_ENABLED=false）
+  --no-api-tokens        隐藏个人设置中的 API 密钥卡片（写入 VITE_ENABLE_API_TOKENS=false）
+  --feishu-only          预置纯飞书 SSO 模式（写入 AUTH_PASSWORD_LOGIN_ENABLED=false；随后用 feishu-auth 补齐凭据生效）
   --no-agent             移除 AI 智能助理（packages/agent、服务端 agent 模块与右侧助理面板），无需迁移
   --no-example           移除示例 assets 业务模块，并生成 remove_example_assets 迁移
   --starter-sha <sha>    写入 .starter-version 的上游基线提交（默认当前 HEAD）
@@ -42,8 +46,12 @@ EOF
 
 SLUG=""
 TITLE=""
+TAGLINE=""
 WEB_PORT=""
 ENABLE_DEMOS="true"
+ENABLE_JOBS="true"
+ENABLE_API_TOKENS="true"
+FEISHU_ONLY="false"
 STARTER_SHA=""
 STARTER_REPO_ARG=""
 FORCE="false"
@@ -67,12 +75,28 @@ while [[ $# -gt 0 ]]; do
       TITLE="${2:?--title 需要参数}"
       shift 2
       ;;
+    --tagline)
+      TAGLINE="${2:?--tagline 需要参数}"
+      shift 2
+      ;;
     --web-port)
       WEB_PORT="${2:?--web-port 需要参数}"
       shift 2
       ;;
     --no-demos)
       ENABLE_DEMOS="false"
+      shift
+      ;;
+    --no-jobs)
+      ENABLE_JOBS="false"
+      shift
+      ;;
+    --no-api-tokens)
+      ENABLE_API_TOKENS="false"
+      shift
+      ;;
+    --feishu-only)
+      FEISHU_ONLY="true"
       shift
       ;;
     --no-example)
@@ -259,6 +283,10 @@ if [[ "$DRY_RUN" == "true" ]]; then
   API: http://127.0.0.1:${API_PORT}/healthz
 Cookie: ${COOKIE_NAME}
 Demo 菜单: ${ENABLE_DEMOS}
+后台任务: ${ENABLE_JOBS}
+API 密钥卡片: ${ENABLE_API_TOKENS}
+纯飞书 SSO 预设: ${FEISHU_ONLY}
+登录页简介: ${TAGLINE:-（按项目标题自动生成）}
 
 .starter-version:
   STARTER_REPO=${STARTER_REPO}
@@ -319,18 +347,28 @@ EOF
   cat > .env <<EOF
 VITE_APP_SLUG=${SLUG}
 VITE_APP_TITLE=${TITLE}
+VITE_APP_TAGLINE=${TAGLINE}
 VITE_ENABLE_DEMOS=${ENABLE_DEMOS}
+VITE_ENABLE_JOBS=${ENABLE_JOBS}
+VITE_ENABLE_API_TOKENS=${ENABLE_API_TOKENS}
 WEB_PORT=${WEB_PORT}
 API_PORT=${API_PORT}
 CORS_ORIGIN=http://127.0.0.1:${WEB_PORT}
 VITE_SERVER_URL=http://127.0.0.1:${API_PORT}
 API_PROXY_TARGET=http://api:${API_PORT}
 SESSION_COOKIE_NAME=${COOKIE_NAME}
+STARTER_JOBS_ENABLED=${ENABLE_JOBS}
 STARTER_SEED_DEMO=true
 STARTER_ADMIN_USERNAME=${ADMIN_USER}
 STARTER_ADMIN_PASSWORD=${ADMIN_PW}
 STARTER_DB_PASSWORD=${DB_PW}
 EOF
+  if [[ "$FEISHU_ONLY" == "true" ]]; then
+    cat >> .env <<EOF
+AUTH_PASSWORD_LOGIN_ENABLED=false
+AUTH_FEISHU_AUTO_PROVISION=false
+EOF
+  fi
 )
 
 AGENT_NOTE="保留 AI 智能助理"
@@ -390,6 +428,7 @@ cat <<EOF
   Cookie  : ${COOKIE_NAME}
   示例模块: ${EXAMPLE_NOTE}
   智能助理: ${AGENT_NOTE}
+  后台任务: ${ENABLE_JOBS} / API 密钥: ${ENABLE_API_TOKENS} / 纯飞书预设: ${FEISHU_ONLY}
 
 下一步:
   bun run doctor
@@ -397,3 +436,11 @@ cat <<EOF
   docker compose up -d --build
   python3 scripts/verify-console.py
 EOF
+if [[ "$FEISHU_ONLY" == "true" ]]; then
+  cat <<'EOF'
+
+飞书纯 SSO 激活提示（在补齐凭据前自动保留密码防锁死回退）:
+  node .agents/skills/feishu-auth/scripts/configure-feishu-auth.mjs --enable --feishu-only \
+    --app-id "<APP_ID>" --tenant-key "<TENANT_KEY>" --secret-file ".local/feishu-app-secret"
+EOF
+fi
