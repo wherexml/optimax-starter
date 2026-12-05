@@ -100,7 +100,7 @@ export async function verifyPageLayout(
         if (!mobile)
           check(
             `${label}: original light sidebar and global brand`,
-            metrics.sidebar.width === "208px" &&
+            metrics.sidebar.width === "176px" &&
               metrics.sidebar.background === "rgb(249, 249, 248)" &&
               metrics.sidebar.color === "rgb(33, 32, 28)" &&
               metrics.primary === "#3e63dd",

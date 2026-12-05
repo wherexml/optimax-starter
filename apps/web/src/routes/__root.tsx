@@ -7,6 +7,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { createRootRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  ChevronRight,
   ChevronUp,
   Keyboard,
   Link2,
@@ -40,7 +41,9 @@ import {
   getFirstAccessiblePath,
   getNavShortcuts,
   getSidebarNodes,
+  isNavLeafActive,
   isPathAccessible,
+  type NavGroupItem,
   type NavLeafItem,
   storageKey,
 } from "@/config/app-config";
@@ -67,6 +70,7 @@ import {
 import "../index.css";
 
 const SIDEBAR_KEY = storageKey("sidebar");
+const SIDEBAR_GROUPS_KEY = storageKey("sidebar.groups");
 const MOBILE_QUERY = "(max-width: 720px)";
 const NARROW_DESKTOP_ENTER_WIDTH = 1320;
 const NARROW_DESKTOP_EXIT_WIDTH = 1360;
@@ -119,6 +123,28 @@ function readCompact() {
 function writeCompact(compact: boolean) {
   try {
     localStorage.setItem(SIDEBAR_KEY, compact ? "compact" : "expanded");
+  } catch {
+    // 本地存储不可用时仅保留本次页面内的状态。
+  }
+}
+function readOpenGroups(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(SIDEBAR_GROUPS_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const result: Record<string, boolean> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === "boolean") result[key] = value;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+function writeOpenGroups(groups: Record<string, boolean>) {
+  try {
+    localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify(groups));
   } catch {
     // 本地存储不可用时仅保留本次页面内的状态。
   }
@@ -267,8 +293,12 @@ function Shell() {
   const [quick, setQuick] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [railGroupOpen, setRailGroupOpen] = useState<string | null>(null);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(readOpenGroups);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const prevPathRef = useRef(path);
+  const prevReadyRef = useRef(false);
   const aside = useRef<HTMLElement>(null);
   const nav = useRef<HTMLElement>(null);
   const navPill = useRef<HTMLSpanElement>(null);
@@ -347,9 +377,66 @@ function Shell() {
   // @starter:agent-end
 
   const rail = compact && !mobile;
-  useSidebarGlide(nav, navPill, path, rail, ready);
+  const sidebarNodes = useMemo(() => (me.data ? getSidebarNodes(me.data) : []), [me.data]);
+  const activeCollapsibleGroupLabel = useMemo(() => {
+    for (const node of sidebarNodes) {
+      if (node.kind !== "group") continue;
+      const isCollapsible = node.defaultCollapsed !== undefined || Boolean(node.icon);
+      if (!isCollapsible) continue;
+      if (node.children.some((child) => isNavLeafActive(child, path))) {
+        return node.label;
+      }
+    }
+    return null;
+  }, [sidebarNodes, path]);
 
-  const sidebarNodes = me.data ? getSidebarNodes(me.data) : [];
+  const isGroupOpen = (group: NavGroupItem) => openGroups[group.label] ?? !group.defaultCollapsed;
+  const toggleGroup = (group: NavGroupItem) => {
+    setOpenGroups((prev) => {
+      const next = {
+        ...prev,
+        [group.label]: !(prev[group.label] ?? !group.defaultCollapsed),
+      };
+      writeOpenGroups(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!rail || mobile) {
+      setRailGroupOpen(null);
+      return;
+    }
+    setRailGroupOpen(activeCollapsibleGroupLabel);
+  }, [ready, rail, mobile, activeCollapsibleGroupLabel, path]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const pathChanged = prevPathRef.current !== path;
+    const becameReady = !prevReadyRef.current;
+    prevPathRef.current = path;
+    prevReadyRef.current = true;
+    if ((!pathChanged && !becameReady) || !activeCollapsibleGroupLabel) return;
+    const group = sidebarNodes.find(
+      (node): node is NavGroupItem =>
+        node.kind === "group" && node.label === activeCollapsibleGroupLabel,
+    );
+    if (!group) return;
+    setOpenGroups((prev) => {
+      if (prev[group.label] ?? !group.defaultCollapsed) return prev;
+      const next = { ...prev, [group.label]: true };
+      writeOpenGroups(next);
+      return next;
+    });
+  }, [ready, path, activeCollapsibleGroupLabel, sidebarNodes]);
+
+  const openGroupsKey = sidebarNodes
+    .filter((n): n is NavGroupItem => n.kind === "group")
+    .map((n) => `${n.label}:${isGroupOpen(n) ? 1 : 0}`)
+    .join("|");
+  useSidebarGlide(nav, navPill, path, rail, ready, openGroupsKey);
+
   const roleLabel = me.data ? getRoleLabel(me.data.role) : "";
   const sidebarContentKey = me.data
     ? [
@@ -368,10 +455,15 @@ function Shell() {
     const nodes = getSidebarNodes(me.data);
     const navLabels: string[] = [];
     const groupLabels: string[] = [];
+    const collapsibleGroupLabels: string[] = [];
     for (const node of nodes) {
       if (node.kind === "item") navLabels.push(node.label);
       else {
-        groupLabels.push(node.label);
+        if (node.defaultCollapsed !== undefined || node.icon) {
+          collapsibleGroupLabels.push(node.label);
+        } else {
+          groupLabels.push(node.label);
+        }
         for (const child of node.children) navLabels.push(child.label);
       }
     }
@@ -379,6 +471,7 @@ function Shell() {
       brandTitle: APP_CONFIG.title,
       navLabels,
       groupLabels,
+      collapsibleGroupLabels,
       userName: me.data.name,
       roleLabel: getRoleLabel(me.data.role),
     };
@@ -421,11 +514,6 @@ function Shell() {
   const initial = me.data.name.slice(0, 1);
   const toggleLabel = mobile ? "关闭菜单" : compact ? "展开菜单" : "折叠菜单";
   const ToggleIcon = mobile ? X : compact ? PanelLeftOpen : PanelLeftClose;
-  // When a menu item navigates or opens a dialog, focus does not return to the trigger, so it cannot land in a hidden sidebar or behind the dialog.
-  const leaveMenu = () => {
-    skipMenuReturn.current = true;
-    setMenu(false);
-  };
   // Desktop collapse toggle, shared by the brand button and the Cmd/Ctrl+K action.
   // While auto-collapsed (assistant open or narrow desktop) it only sets a temporary override.
   const toggleSidebar = () => {
@@ -508,6 +596,11 @@ function Shell() {
     nav: navShortcuts,
     canApplySettings: hasPermission(me.data, "system:settings:manage"),
   });
+  // When a menu item navigates or opens a dialog, focus does not return to the trigger, so it cannot land in a hidden sidebar or behind the dialog.
+  const leaveMenu = () => {
+    skipMenuReturn.current = true;
+    setMenu(false);
+  };
   async function logout() {
     setLoggingOut(true);
     try {
@@ -521,11 +614,9 @@ function Shell() {
   }
 
   return (
-    <div
-      className={"workspace" + (rail ? " compact" : "") + (mobile && drawer ? " drawer-open" : "")}
-    >
+    <div className={`workspace${rail ? " compact" : ""}${mobile && drawer ? " drawer-open" : ""}`}>
       <aside id="console-sidebar" ref={aside} aria-label="侧边栏">
-        <TooltipProvider delay={80}>
+        <TooltipProvider>
           <header className="brand">
             <img
               className="mark"
@@ -572,41 +663,154 @@ function Shell() {
           </header>
           <nav id="console-nav" ref={nav} aria-label="主导航">
             <span ref={navPill} className="nav-glide-pill" aria-hidden="true" hidden />
-            {sidebarNodes.map((node) => {
+            {sidebarNodes.map((node, idx) => {
               if (node.kind === "item") {
                 return <SidebarLeaf key={node.to} item={node} compact={rail} />;
               }
+              const isCollapsible = node.defaultCollapsed !== undefined || Boolean(node.icon);
+              const isOpen = isGroupOpen(node);
+              const activeChild = node.children.find((child) => isNavLeafActive(child, path));
+              const hasActiveChild = Boolean(activeChild);
+              const GroupIcon = node.icon ?? Settings;
+              const groupPanelId = `nav-group-panel-${idx}`;
+
               if (rail) {
+                if (!isCollapsible) {
+                  return (
+                    <Fragment key={node.label}>
+                      {node.children.map((child) => (
+                        <SidebarLeaf
+                          key={child.to}
+                          item={child}
+                          groupLabel={node.label}
+                          compact
+                          onNavigate={() => setDrawer(false)}
+                        />
+                      ))}
+                    </Fragment>
+                  );
+                }
+                const isPopoverOpen = railGroupOpen === node.label;
+                const railLabel = activeChild
+                  ? `${node.label}（${activeChild.label}）`
+                  : node.label;
+                const railTrigger = (
+                  <button
+                    type="button"
+                    className="nav-rail-group-toggle"
+                    aria-label={railLabel}
+                    aria-haspopup="menu"
+                    aria-expanded={isPopoverOpen}
+                    data-active={hasActiveChild ? "true" : undefined}
+                  >
+                    <GroupIcon size={18} aria-hidden="true" />
+                  </button>
+                );
                 return (
-                  <Fragment key={node.label}>
-                    {node.children.map((child) => (
-                      <SidebarLeaf
-                        key={child.to}
-                        item={child}
-                        groupLabel={node.label}
-                        compact
-                        onNavigate={() => setDrawer(false)}
-                      />
-                    ))}
-                  </Fragment>
+                  <div key={node.label} className="nav-rail-group">
+                    <Popover
+                      open={isPopoverOpen}
+                      onOpenChange={(next) => setRailGroupOpen(next ? node.label : null)}
+                    >
+                      <Tooltip disabled={isPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <TooltipTrigger render={railTrigger} />
+                        </PopoverTrigger>
+                        <TooltipContent side="right" sideOffset={10} className="whitespace-nowrap">
+                          {railLabel}
+                        </TooltipContent>
+                      </Tooltip>
+                      <PopoverContent
+                        side="right"
+                        align="start"
+                        sideOffset={10}
+                        collisionPadding={8}
+                        aria-label={node.label}
+                        className="user-menu w-44 p-1"
+                        onOpenAutoFocus={(e) => e.preventDefault()}
+                        onKeyDown={moveFocus}
+                      >
+                        {node.children.map((child) => {
+                          const ChildIcon = child.icon;
+                          const childActive = isNavLeafActive(child, path);
+                          const childLinkProps = child.defaultSearch
+                            ? { search: child.defaultSearch as never }
+                            : {};
+                          return (
+                            <Link
+                              key={child.to}
+                              to={child.to}
+                              {...childLinkProps}
+                              className={`user-menu-item${childActive ? " is-current" : ""}`}
+                              aria-current={childActive ? "page" : undefined}
+                              onClick={() => setDrawer(false)}
+                            >
+                              <ChildIcon size={15} aria-hidden="true" />
+                              <span>{child.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 );
               }
+
+              if (!isCollapsible) {
+                return (
+                  <div key={node.label} className="nav-group">
+                    <div className="nav-group-title" title={node.label}>
+                      {node.label}
+                    </div>
+                    <div className="nav-children">
+                      {node.children.map((child) => (
+                        <SidebarLeaf
+                          key={child.to}
+                          item={child}
+                          groupLabel={node.label}
+                          compact={false}
+                          onNavigate={() => setDrawer(false)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+
               return (
-                <div key={node.label} className="nav-group">
-                  <div className="nav-group-title" title={node.label}>
-                    {node.label}
-                  </div>
-                  <div className="nav-children">
-                    {node.children.map((child) => (
-                      <SidebarLeaf
-                        key={child.to}
-                        item={child}
-                        groupLabel={node.label}
-                        compact={false}
-                        onNavigate={() => setDrawer(false)}
-                      />
-                    ))}
-                  </div>
+                <div
+                  key={node.label}
+                  className="nav-group is-collapsible"
+                  data-collapsed={!isOpen || undefined}
+                >
+                  <button
+                    type="button"
+                    className="nav-group-toggle"
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? groupPanelId : undefined}
+                    data-active={!isOpen && hasActiveChild ? "true" : undefined}
+                    onClick={() => toggleGroup(node)}
+                  >
+                    <GroupIcon size={16} aria-hidden="true" />
+                    <span className="nav-group-title">{node.label}</span>
+                    {!isOpen && activeChild ? (
+                      <span className="nav-group-current">{activeChild.label}</span>
+                    ) : null}
+                    <ChevronRight size={14} aria-hidden="true" className="nav-group-chevron" />
+                  </button>
+                  {isOpen ? (
+                    <div id={groupPanelId} className="nav-children is-sub">
+                      {node.children.map((child) => (
+                        <SidebarLeaf
+                          key={child.to}
+                          item={child}
+                          groupLabel={node.label}
+                          compact={false}
+                          onNavigate={() => setDrawer(false)}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
@@ -643,94 +847,94 @@ function Shell() {
             <SidebarAssistantTrigger compact={rail} />
             {/* @starter:agent-end */}
           </div>
-        {/* EASM SidebarFooter user dropdown, built on Radix Popover. */}
-        <div className="identity">
-          <Popover open={menu} onOpenChange={setMenu}>
-            {(() => {
-              const whoButton = (
+          {/* EASM SidebarFooter user dropdown, built on Radix Popover. */}
+          <div className="identity">
+            <Popover open={menu} onOpenChange={setMenu}>
+              {(() => {
+                const whoButton = (
+                  <button
+                    type="button"
+                    ref={userTrigger}
+                    className="who"
+                    title={rail ? undefined : me.data.name}
+                    aria-label={`用户菜单：${me.data.name}，${roleLabel}`}
+                  >
+                    <i aria-hidden="true">{initial}</i>
+                    <span className="who-text">
+                      <strong>{me.data.name}</strong>
+                      <small>{roleLabel}</small>
+                    </span>
+                    <ChevronUp size={14} className="who-chevron" aria-hidden="true" />
+                  </button>
+                );
+                return rail ? (
+                  <Tooltip disabled={menu}>
+                    <PopoverTrigger asChild>
+                      <TooltipTrigger render={whoButton} />
+                    </PopoverTrigger>
+                    <TooltipContent side="right" sideOffset={10} className="whitespace-nowrap">
+                      {`${me.data.name}（${roleLabel}）`}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <PopoverTrigger asChild>{whoButton}</PopoverTrigger>
+                );
+              })()}
+              <PopoverContent
+                ref={menuRef}
+                side={mobile ? "top" : "right"}
+                align={mobile ? "start" : "end"}
+                sideOffset={8}
+                collisionPadding={8}
+                aria-label="用户菜单"
+                className="user-menu w-60 p-1"
+                onOpenAutoFocus={(e) => {
+                  e.preventDefault();
+                  menuRef.current?.querySelector<HTMLElement>(".user-menu-item")?.focus();
+                }}
+                onCloseAutoFocus={(e) => {
+                  if (!skipMenuReturn.current) return;
+                  skipMenuReturn.current = false;
+                  e.preventDefault();
+                }}
+                onKeyDown={moveFocus}
+              >
+                <div className="user-menu-head">
+                  <i aria-hidden="true">{initial}</i>
+                  <span>
+                    <strong>{me.data.name}</strong>
+                    <small>
+                      {me.data.username} {roleLabel}
+                    </small>
+                  </span>
+                </div>
+                <hr />
+                <Link to="/settings" className="user-menu-item" onClick={leaveMenu}>
+                  <Settings size={16} aria-hidden="true" />
+                  个人设置
+                </Link>
+                {canViewAccounts && (
+                  <Link to="/accounts" className="user-menu-item" onClick={leaveMenu}>
+                    <Users size={16} aria-hidden="true" />
+                    账户管理
+                  </Link>
+                )}
+                <hr />
                 <button
                   type="button"
-                  ref={userTrigger}
-                  className="who"
-                  title={rail ? undefined : me.data.name}
-                  aria-label={`用户菜单：${me.data.name}，${roleLabel}`}
+                  className="user-menu-item"
+                  data-tone="danger"
+                  onClick={() => {
+                    leaveMenu();
+                    setLogoutOpen(true);
+                  }}
                 >
-                  <i aria-hidden="true">{initial}</i>
-                  <span className="who-text">
-                    <strong>{me.data.name}</strong>
-                    <small>{roleLabel}</small>
-                  </span>
-                  <ChevronUp size={14} className="who-chevron" aria-hidden="true" />
+                  <LogOut size={16} aria-hidden="true" />
+                  退出登录
                 </button>
-              );
-              return rail ? (
-                <Tooltip disabled={menu}>
-                  <PopoverTrigger asChild>
-                    <TooltipTrigger render={whoButton} />
-                  </PopoverTrigger>
-                  <TooltipContent side="right" sideOffset={10} className="whitespace-nowrap">
-                    {`${me.data.name}（${roleLabel}）`}
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <PopoverTrigger asChild>{whoButton}</PopoverTrigger>
-              );
-            })()}
-            <PopoverContent
-              ref={menuRef}
-              side={mobile ? "top" : "right"}
-              align={mobile ? "start" : "end"}
-              sideOffset={8}
-              collisionPadding={8}
-              aria-label="用户菜单"
-              className="user-menu w-60 p-1"
-              onOpenAutoFocus={(e) => {
-                e.preventDefault();
-                menuRef.current?.querySelector<HTMLElement>(".user-menu-item")?.focus();
-              }}
-              onCloseAutoFocus={(e) => {
-                if (!skipMenuReturn.current) return;
-                skipMenuReturn.current = false;
-                e.preventDefault();
-              }}
-              onKeyDown={moveFocus}
-            >
-              <div className="user-menu-head">
-                <i aria-hidden="true">{initial}</i>
-                <span>
-                  <strong>{me.data.name}</strong>
-                  <small>
-                    {me.data.username} {roleLabel}
-                  </small>
-                </span>
-              </div>
-              <hr />
-              <Link to="/settings" className="user-menu-item" onClick={leaveMenu}>
-                <Settings size={16} aria-hidden="true" />
-                个人设置
-              </Link>
-              {canViewAccounts && (
-                <Link to="/accounts" className="user-menu-item" onClick={leaveMenu}>
-                  <Users size={16} aria-hidden="true" />
-                  账户管理
-                </Link>
-              )}
-              <hr />
-              <button
-                type="button"
-                className="user-menu-item"
-                data-tone="danger"
-                onClick={() => {
-                  leaveMenu();
-                  setLogoutOpen(true);
-                }}
-              >
-                <LogOut size={16} aria-hidden="true" />
-                退出登录
-              </button>
-            </PopoverContent>
-          </Popover>
-        </div>
+              </PopoverContent>
+            </Popover>
+          </div>
         </TooltipProvider>
       </aside>
       {mobile && drawer && (

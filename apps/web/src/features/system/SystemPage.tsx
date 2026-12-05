@@ -25,6 +25,7 @@ import { NumberInput } from "@/components/ui/number-input";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageTabs, PageTabsPanel } from "@/components/ui/page-tabs";
 import { toast } from "@/components/ui/toast";
+import { APP_CONFIG } from "@/config/app-config";
 import { request } from "@/console-client";
 import { hasPermission, useAccount } from "@/features/auth/session";
 import { useContentRefresh } from "@/features/refresh/WorkspaceRefresh";
@@ -79,7 +80,7 @@ export function SystemPage() {
   const canReadAi = hasPermission(me.data, "system:ai:read");
   const canReadSettings = hasPermission(me.data, "system:settings:read");
   const canManageSettings = hasPermission(me.data, "system:settings:manage");
-  const canReadJobs = hasPermission(me.data, "jobs:read");
+  const canReadJobs = APP_CONFIG.enableJobs && hasPermission(me.data, "jobs:read");
 
   const visibleTabs = useMemo(
     () =>

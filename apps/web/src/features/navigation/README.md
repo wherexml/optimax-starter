@@ -19,9 +19,10 @@
 
 ## 侧栏宽度自适应、即时提示与激活滑块
 
-- [sidebar-layout.ts](./sidebar-layout.ts) 基于品牌名称、当前可见菜单项与用户身份宽度，在 `208px` 至 `264px` 区间自动计算并同步 `--sidebar-expanded-width`，短菜单保持 `208px` 基准，超长文案由省略截断与右侧即时 `Tooltip`（`@optimax-starter/ui/components/tooltip`）兜底；`64px` 折叠态为全部图标项提供 `aria-label` 与右侧 `Tooltip`。
+- [sidebar-layout.ts](./sidebar-layout.ts) 基于品牌名称、当前可见菜单项与用户身份宽度，在 `176px` 至 `224px` 紧凑区间自动计算并同步 `--sidebar-expanded-width`（`≤ 1440px` 笔记本视口进一步钳制在 `192px` 内），短菜单保持 `176px` 基准，超长文案由省略截断与右侧即时 `Tooltip`（`@optimax-starter/ui/components/tooltip`）兜底；`56px` 折叠态为全部图标项提供 `aria-label` 与右侧 `Tooltip`。
 - [useSidebarGlide.ts](./useSidebarGlide.ts) 与 `index.css` 实现 Magpie 风格纵向滑行指示器 `.nav-glide-pill` 及内容区 `.route-stage` 入场过渡（`prefers-reduced-motion` 下自动禁用位移动画）。
-- 兼容桌面展开态、图标折叠态（`64px`）与移动端抽屉尺寸/方向重算；通过 `pointerup` 防抖计时器与 `settleToActive` 消除异步导航切换时的首帧回弹。
+- 兼容桌面展开态（`176px–224px`）、图标折叠态（`56px`）与移动端抽屉（`min(220px, 76vw)`）尺寸/方向重算；通过 `pointerup` 防抖计时器与 `settleToActive` 消除异步导航切换时的首帧回弹。
+- 二级分组配置 `defaultCollapsed: true` 与 `icon`（如「系统管理」）时，首次无本地记录默认收起为单行，用户手动展开或收起后状态持久化并跨页面保持（不因切回其他页面而自动收起）；收起状态下若当前路由属于该分组，分组按钮高亮并贴合 `.nav-glide-pill`、右侧展示当前子页短标签，路由进入该分组子页时自动展开；`56px` 折叠图标栏下进入该分组页面时自动展开右侧无顶标 `Popover` 子菜单，离开分组时自动关闭，并支持键盘方向键导航与点击页面空白/`Esc` 收起。
 
 ## 浏览器验收
 

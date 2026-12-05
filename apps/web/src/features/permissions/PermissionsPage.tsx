@@ -291,7 +291,7 @@ export function PermissionsPage() {
           </Button>
         </div>
       ) : draft ? (
-        <TooltipProvider delay={150}>
+        <TooltipProvider>
           <div className="overflow-x-auto rounded-lg border-[0.5px] border-[var(--hairline)] bg-[var(--card)]">
             <table className="w-full min-w-[680px] border-collapse text-left text-sm">
               <thead>

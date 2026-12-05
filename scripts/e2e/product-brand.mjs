@@ -81,8 +81,8 @@ export async function verifyProductBrand(
       if (name === "assets") {
         result.expanded = info;
         check(
-          "expanded sidebar keeps the compact 208px light style",
-          info.sidebarWidth === 208 && info.sidebarBackground === "rgb(249, 249, 248)",
+          "expanded sidebar keeps the compact 176px light style",
+          info.sidebarWidth === 176 && info.sidebarBackground === "rgb(249, 249, 248)",
         );
         await screenshot("desktop-assets");
       }
@@ -91,7 +91,7 @@ export async function verifyProductBrand(
     await ready();
     await page.click('[aria-label="折叠菜单"]');
     await page.waitForFunction(
-      () => document.querySelector("aside").getBoundingClientRect().width === 64,
+      () => document.querySelector("aside").getBoundingClientRect().width === 56,
     );
     const compact = await logo();
     result.compact = compact;
@@ -101,7 +101,7 @@ export async function verifyProductBrand(
         compact.loaded &&
         compact.fits &&
         compact.width === 32 &&
-        compact.sidebarWidth === 64,
+        compact.sidebarWidth === 56,
     );
     await screenshot("collapsed-assets");
     await page.reload();
@@ -117,7 +117,7 @@ export async function verifyProductBrand(
     );
     await page.click('[aria-label="展开菜单"]');
     await page.waitForFunction(
-      () => document.querySelector("aside").getBoundingClientRect().width === 208,
+      () => document.querySelector("aside").getBoundingClientRect().width === 176,
     );
 
     // Delay a real read only in this tab, then forward it unchanged to the local API.

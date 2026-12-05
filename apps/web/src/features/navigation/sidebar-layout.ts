@@ -1,10 +1,11 @@
-export const SIDEBAR_MIN_WIDTH = 208;
-export const SIDEBAR_MAX_WIDTH = 264;
+export const SIDEBAR_MIN_WIDTH = 176;
+export const SIDEBAR_MAX_WIDTH = 224;
 
 export interface SidebarWidthInput {
   brandTitle: string;
   navLabels: readonly string[];
   groupLabels: readonly string[];
+  collapsibleGroupLabels?: readonly string[];
   userName: string;
   roleLabel: string;
 }
@@ -19,10 +20,11 @@ const USER_NAME_FONT = `600 13px ${FONT_FAMILY}`;
 const ROLE_LABEL_FONT = `400 12px ${FONT_FAMILY}`;
 
 /** 各区域左右内边距、图标/头像、间距与折叠按钮的固定像素开销 */
-const BRAND_CHROME_PX = 100;
-const NAV_LINK_CHROME_PX = 62;
-const GROUP_TITLE_CHROME_PX = 36;
-const IDENTITY_CHROME_PX = 90;
+const BRAND_CHROME_PX = 88;
+const NAV_LINK_CHROME_PX = 54;
+const GROUP_TITLE_CHROME_PX = 28;
+const COLLAPSIBLE_GROUP_CHROME_PX = 72;
+const IDENTITY_CHROME_PX = 78;
 
 let cachedCtx: CanvasRenderingContext2D | null | undefined;
 
@@ -59,7 +61,7 @@ function defaultMeasureTextPx(text: string, font: string): number {
 
 /**
  * 基于品牌名、当前可见菜单文案、分组标题与登录账号信息，
- * 在 208px–264px 安全区间内计算桌面侧栏展开宽度。
+ * 在 176px–224px 紧凑区间内计算桌面侧栏展开宽度。
  */
 export function computeSidebarExpandedWidth(
   input: SidebarWidthInput,
@@ -77,6 +79,11 @@ export function computeSidebarExpandedWidth(
 
   for (const group of input.groupLabels) {
     const required = measureTextPx(group.trim(), GROUP_LABEL_FONT) + GROUP_TITLE_CHROME_PX;
+    if (required > maxRequired) maxRequired = required;
+  }
+
+  for (const group of input.collapsibleGroupLabels ?? []) {
+    const required = measureTextPx(group.trim(), NAV_LABEL_FONT) + COLLAPSIBLE_GROUP_CHROME_PX;
     if (required > maxRequired) maxRequired = required;
   }
 

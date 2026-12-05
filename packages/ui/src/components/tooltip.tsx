@@ -1,23 +1,47 @@
 "use client";
 
+import { cn } from "@optimax-starter/ui/lib/utils";
 import {
-  Tooltip as TooltipPrimitive,
   TooltipArrow as TooltipArrowPrimitive,
   TooltipContent as TooltipContentPrimitive,
+  Tooltip as TooltipPrimitive,
   TooltipTrigger as TooltipTriggerPrimitive,
 } from "@ui-sdk/react/tooltip";
-import { cn } from "@optimax-starter/ui/lib/utils";
 import * as React from "react";
 
-const TooltipDelayContext = React.createContext<number | undefined>(undefined);
+const DEFAULT_TOOLTIP_DELAY = 350;
+const DEFAULT_TOOLTIP_CLOSE_DELAY = 100;
 
-function TooltipProvider({ delay = 0, children }: { delay?: number; children?: React.ReactNode }) {
-  return <TooltipDelayContext.Provider value={delay}>{children}</TooltipDelayContext.Provider>;
+interface TooltipTimingContextValue {
+  delay: number;
+  closeDelay: number;
 }
 
-function Tooltip({ delay, ...props }: React.ComponentProps<typeof TooltipPrimitive>) {
-  const inheritedDelay = React.useContext(TooltipDelayContext);
-  return <TooltipPrimitive data-slot="tooltip" delay={delay ?? inheritedDelay} {...props} />;
+const TooltipTimingContext = React.createContext<TooltipTimingContextValue | undefined>(undefined);
+
+function TooltipProvider({
+  delay = DEFAULT_TOOLTIP_DELAY,
+  closeDelay = DEFAULT_TOOLTIP_CLOSE_DELAY,
+  children,
+}: {
+  delay?: number;
+  closeDelay?: number;
+  children?: React.ReactNode;
+}) {
+  const value = React.useMemo(() => ({ delay, closeDelay }), [delay, closeDelay]);
+  return <TooltipTimingContext.Provider value={value}>{children}</TooltipTimingContext.Provider>;
+}
+
+function Tooltip({ delay, closeDelay, ...props }: React.ComponentProps<typeof TooltipPrimitive>) {
+  const inherited = React.useContext(TooltipTimingContext);
+  return (
+    <TooltipPrimitive
+      data-slot="tooltip"
+      delay={delay ?? inherited?.delay ?? DEFAULT_TOOLTIP_DELAY}
+      closeDelay={closeDelay ?? inherited?.closeDelay ?? DEFAULT_TOOLTIP_CLOSE_DELAY}
+      {...props}
+    />
+  );
 }
 
 function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipTriggerPrimitive>) {
@@ -34,7 +58,8 @@ function TooltipContent({
   children,
   ...props
 }: React.ComponentProps<typeof TooltipContentPrimitive>) {
-  const portalContainer = container ?? (typeof document !== "undefined" ? document.body : undefined);
+  const portalContainer =
+    container ?? (typeof document !== "undefined" ? document.body : undefined);
   return (
     <TooltipContentPrimitive
       data-slot="tooltip-content"
@@ -44,7 +69,7 @@ function TooltipContent({
       sideOffset={sideOffset}
       container={portalContainer}
       className={cn(
-        "z-[60] inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+        "z-[60] inline-flex w-fit max-w-xs select-none items-center gap-1.5 rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-sm transition-opacity duration-150 ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:transition-none motion-reduce:transition-none",
         className,
       )}
       {...props}
@@ -52,11 +77,11 @@ function TooltipContent({
       {(state) => (
         <>
           {typeof children === "function" ? children(state) : children}
-          <TooltipArrowPrimitive className="z-[60] size-2 translate-y-[calc(-50%-1px)] rotate-45 rounded-[1px] bg-foreground fill-foreground data-[side=bottom]:top-0.5 data-[side=left]:top-1/2 data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2 data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-1.5" />
+          <TooltipArrowPrimitive className="pointer-events-none absolute z-[60] size-2 rotate-45 rounded-[1px] bg-foreground fill-foreground data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1 data-[side=top]:-bottom-1" />
         </>
       )}
     </TooltipContentPrimitive>
   );
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger };

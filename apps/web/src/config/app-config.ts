@@ -1,15 +1,15 @@
+import { type Account, defaultPermissionCodes } from "@optimax-starter/api";
 import {
   Activity,
   Boxes,
   LayoutDashboard,
+  type LucideIcon,
   ScrollText,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
   Users,
-  type LucideIcon,
 } from "lucide-react";
-import { defaultPermissionCodes, type Account } from "@optimax-starter/api";
 
 const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
@@ -17,15 +17,21 @@ const slug = metaEnv.VITE_APP_SLUG?.trim() || "optimax-starter";
 const rawTitle = metaEnv.VITE_APP_TITLE?.trim() || "";
 const title = rawTitle || "OptiMax";
 const loginTitle = rawTitle && rawTitle !== "OptiMax" ? rawTitle : "Optimax Starter";
+const loginTagline = metaEnv.VITE_APP_TAGLINE?.trim() || "";
 const enableDemos = metaEnv.VITE_ENABLE_DEMOS !== "false";
+const enableJobs = metaEnv.VITE_ENABLE_JOBS !== "false";
+const enableApiTokens = metaEnv.VITE_ENABLE_API_TOKENS !== "false";
 
 export const APP_CONFIG = {
   slug,
   title,
   loginTitle,
+  loginTagline,
   logoSrc: "/brand/optimax-starter.svg",
   storagePrefix: slug,
   enableDemos,
+  enableJobs,
+  enableApiTokens,
 } as const;
 
 export function storageKey(suffix: string): string {
@@ -67,6 +73,8 @@ export interface NavLeafItem {
 export interface NavGroupItem {
   kind: "group";
   label: string;
+  icon?: LucideIcon;
+  defaultCollapsed?: boolean;
   adminOnly?: boolean;
   demoOnly?: boolean;
   // Enforces AGENTS.md max 2-level sidebar rule: groups can only contain leaf items, never nested groups.
@@ -102,6 +110,8 @@ export const NAV_REGISTRY: readonly NavNode[] = [
   {
     kind: "group",
     label: "系统管理",
+    icon: Settings,
+    defaultCollapsed: true,
     children: [
       {
         kind: "item",
@@ -143,11 +153,11 @@ export const NAV_REGISTRY: readonly NavNode[] = [
           "熔断",
           "时区",
           "开关",
-          "jobs",
-          "后台任务",
-          "导出",
+          ...(enableJobs ? ["jobs", "后台任务", "导出"] : []),
         ],
-        permissionCodes: ["system:settings:read", "system:ai:read", "jobs:read"],
+        permissionCodes: enableJobs
+          ? ["system:settings:read", "system:ai:read", "jobs:read"]
+          : ["system:settings:read", "system:ai:read"],
         adminOnly: true,
         defaultSearch: { tab: "status" },
         shortcut: "g s",
@@ -170,16 +180,7 @@ export const NAV_REGISTRY: readonly NavNode[] = [
     to: "/settings",
     label: "个人设置",
     icon: Settings,
-    aliases: [
-      "settings",
-      "profile",
-      "account",
-      "password",
-      "security",
-      "设置",
-      "资料",
-      "密码",
-    ],
+    aliases: ["settings", "profile", "account", "password", "security", "设置", "资料", "密码"],
     sidebar: false,
     shortcut: "g e",
   },
@@ -230,10 +231,7 @@ function resolvePermissions(subject: AccessSubject): {
   return { isSuperAdmin, isAdminLike, codes: new Set(list) };
 }
 
-export function canAccessNavLeaf(
-  leaf: NavLeafItem,
-  subject: AccessSubject,
-): boolean {
+export function canAccessNavLeaf(leaf: NavLeafItem, subject: AccessSubject): boolean {
   if (leaf.demoOnly && !APP_CONFIG.enableDemos) return false;
   if (!leaf.permissionCode && !leaf.permissionCodes?.length && !leaf.adminOnly) {
     return true;
@@ -343,24 +341,22 @@ function flattenLeaves(): NavLeafItem[] {
   return leaves;
 }
 
-export function isPathAccessible(
-  pathname: string,
-  account: Account | null | undefined,
-): boolean {
+export function isNavLeafActive(leaf: NavLeafItem, pathname: string): boolean {
+  return leaf.exact
+    ? pathname === leaf.to
+    : pathname === leaf.to || pathname.startsWith(`${leaf.to}/`);
+}
+
+export function isPathAccessible(pathname: string, account: Account | null | undefined): boolean {
   if (!account) return true;
   if (pathname === "/login" || pathname === "/settings") return true;
   for (const leaf of flattenLeaves()) {
-    const matched = leaf.exact
-      ? pathname === leaf.to
-      : pathname === leaf.to || pathname.startsWith(`${leaf.to}/`);
-    if (matched) return canAccessNavLeaf(leaf, account);
+    if (isNavLeafActive(leaf, pathname)) return canAccessNavLeaf(leaf, account);
   }
   return true;
 }
 
-export function getFirstAccessiblePath(
-  account: Account | null | undefined,
-): NavTarget {
+export function getFirstAccessiblePath(account: Account | null | undefined): NavTarget {
   for (const leaf of flattenLeaves()) {
     if (leaf.sidebar === false || leaf.demoOnly) continue;
     if (canAccessNavLeaf(leaf, account)) return leaf.to;

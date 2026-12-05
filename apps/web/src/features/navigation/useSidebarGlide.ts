@@ -6,7 +6,8 @@ const NAV_SPRING = {
   damping: 0.84,
 } as const;
 
-const ACTIVE_LINK_SELECTOR = 'a.active, a[aria-current="page"]';
+const ACTIVE_ROW_SELECTOR =
+  'a.active, a[aria-current="page"], button.nav-group-toggle[data-active="true"], button.nav-rail-group-toggle[data-active="true"]';
 
 interface RowMetrics {
   x: number;
@@ -45,11 +46,13 @@ export function useSidebarGlide(
   path: string,
   rail: boolean,
   ready = true,
+  layoutKey = "",
 ) {
   const controllerRef = useRef<{
     settle: (snap?: boolean) => void;
   } | null>(null);
   const prevRailRef = useRef(rail);
+  const prevLayoutKeyRef = useRef(layoutKey);
 
   useEffect(() => {
     if (!ready) return;
@@ -74,8 +77,7 @@ export function useSidebarGlide(
     let initialized = false;
     let pressing = false;
 
-    const findActiveRow = () =>
-      nav.querySelector<HTMLAnchorElement>(ACTIVE_LINK_SELECTOR);
+    const findActiveRow = () => nav.querySelector<HTMLElement>(ACTIVE_ROW_SELECTOR);
 
     const applyTransform = () => {
       pill.style.width = `${currentW}px`;
@@ -132,9 +134,7 @@ export function useSidebarGlide(
     };
 
     const step = (now: number) => {
-      const dt = lastTime
-        ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000))
-        : 1 / 60;
+      const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) : 1 / 60;
       lastTime = now;
 
       const subSteps = 4;
@@ -203,9 +203,7 @@ export function useSidebarGlide(
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      const target = (e.target as Element | null)?.closest<HTMLAnchorElement>(
-        "a",
-      );
+      const target = (e.target as Element | null)?.closest<HTMLAnchorElement>("a");
       if (!target || !nav.contains(target)) return;
       pressing = true;
       glideTo(target);
@@ -213,9 +211,7 @@ export function useSidebarGlide(
 
     const onPointerOver = (e: PointerEvent) => {
       if (!pressing || (e.buttons & 1) === 0) return;
-      const target = (e.target as Element | null)?.closest<HTMLAnchorElement>(
-        "a",
-      );
+      const target = (e.target as Element | null)?.closest<HTMLAnchorElement>("a");
       if (!target || !nav.contains(target)) return;
       glideTo(target);
     };
@@ -272,9 +268,10 @@ export function useSidebarGlide(
     if (!ready) return;
     const railChanged = prevRailRef.current !== rail;
     prevRailRef.current = rail;
+    prevLayoutKeyRef.current = layoutKey;
     const raf = requestAnimationFrame(() => {
       controllerRef.current?.settle(railChanged);
     });
     return () => cancelAnimationFrame(raf);
-  }, [path, rail, ready]);
+  }, [path, rail, ready, layoutKey]);
 }

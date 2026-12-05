@@ -13,7 +13,11 @@ export async function verifySystemAdmin(
   const result = { status: "RUNNING", baseUrl, checks, screenshots, createdUsernames };
 
   const check = (name, ok, detail) => {
-    checks.push({ name, status: ok ? "PASS" : "FAIL", ...(detail !== undefined ? { detail } : {}) });
+    checks.push({
+      name,
+      status: ok ? "PASS" : "FAIL",
+      ...(detail !== undefined ? { detail } : {}),
+    });
     assert.ok(ok, `${name}${detail !== undefined ? `: ${JSON.stringify(detail)}` : ""}`);
   };
 
@@ -82,11 +86,73 @@ export async function verifySystemAdmin(
 
     await page.goto(`${baseUrl}/`);
     await waitIdle("概览");
+    const clearedGroupStore = await page.evaluate(() => {
+      const keys = Object.keys(localStorage).filter((k) => k.endsWith(".sidebar.groups"));
+      if (keys.length === 0) return false;
+      for (const k of keys) localStorage.removeItem(k);
+      return true;
+    });
+    if (clearedGroupStore) {
+      await page.reload();
+      await waitIdle("概览");
+    }
     if (await page.evaluate(() => !!document.querySelector(".workspace.compact"))) {
       await page.click('[aria-label="展开菜单"]');
     }
 
-    // 1. Sidebar 2-level governance group & QuickNav
+    // 1. Sidebar 2-level governance group (default collapsed, persistent across route switches) & QuickNav
+    const sysCollapsed = await page.evaluate(() => {
+      const btn = [...document.querySelectorAll("nav .nav-group-toggle")].find(
+        (b) => b.querySelector(".nav-group-title")?.textContent?.trim() === "系统管理",
+      );
+      const sysGroup = btn?.closest(".nav-group");
+      return {
+        exists: Boolean(btn),
+        expanded: btn?.getAttribute("aria-expanded"),
+        collapsedLinksCount: sysGroup ? sysGroup.querySelectorAll("a").length : -1,
+      };
+    });
+    check(
+      "系统管理 sidebar group is collapsed by default on /",
+      sysCollapsed.exists &&
+        sysCollapsed.expanded === "false" &&
+        sysCollapsed.collapsedLinksCount === 0,
+      sysCollapsed,
+    );
+    await page.click('nav .nav-group-toggle:has-text("系统管理")');
+
+    // Verify expanded state persists when navigating to other pages
+    await page.click('nav a[href="/"]');
+    await waitIdle("概览");
+    const staysExpandedOnHome = await page.evaluate(() => {
+      const btn = [...document.querySelectorAll("nav .nav-group-toggle")].find(
+        (b) => b.querySelector(".nav-group-title")?.textContent?.trim() === "系统管理",
+      );
+      return btn?.getAttribute("aria-expanded");
+    });
+    check(
+      "系统管理 remains expanded when navigating to / without auto-collapsing",
+      staysExpandedOnHome === "true",
+      staysExpandedOnHome,
+    );
+
+    // Verify collapsed state also persists when navigating to other pages
+    await page.click('nav .nav-group-toggle:has-text("系统管理")');
+    await page.click('nav a[href="/"]');
+    await waitIdle("概览");
+    const staysCollapsedOnHome = await page.evaluate(() => {
+      const btn = [...document.querySelectorAll("nav .nav-group-toggle")].find(
+        (b) => b.querySelector(".nav-group-title")?.textContent?.trim() === "系统管理",
+      );
+      return btn?.getAttribute("aria-expanded");
+    });
+    check(
+      "系统管理 remains collapsed when navigating across non-group pages",
+      staysCollapsedOnHome === "false",
+      staysCollapsedOnHome,
+    );
+    await page.click('nav .nav-group-toggle:has-text("系统管理")');
+
     const navInfo = await page.evaluate(() => {
       const groups = [...document.querySelectorAll("nav .nav-group-title")].map((e) =>
         e.textContent.trim(),
@@ -108,8 +174,7 @@ export async function verifySystemAdmin(
       "Super admin sidebar has 2-level 系统管理 group with 4 entries and zero nested groups",
       navInfo.groups.includes("系统管理") &&
         navInfo.nestedGroups === 0 &&
-        navInfo.sysLinks.map((x) => x.text).join(",") ===
-          "账户管理,系统权限,系统配置,操作日志" &&
+        navInfo.sysLinks.map((x) => x.text).join(",") === "账户管理,系统权限,系统配置,操作日志" &&
         navInfo.roleBadge === "超级管理员",
       navInfo,
     );
@@ -173,8 +238,12 @@ export async function verifySystemAdmin(
     // Click member assets operate -> both view and operate become pressed
     await page.click('button[aria-label="成员-资产台账-操作"]');
     const afterOperateOn = await page.evaluate(() => ({
-      view: document.querySelector('button[aria-label="成员-资产台账-查看"]')?.getAttribute("aria-pressed"),
-      op: document.querySelector('button[aria-label="成员-资产台账-操作"]')?.getAttribute("aria-pressed"),
+      view: document
+        .querySelector('button[aria-label="成员-资产台账-查看"]')
+        ?.getAttribute("aria-pressed"),
+      op: document
+        .querySelector('button[aria-label="成员-资产台账-操作"]')
+        ?.getAttribute("aria-pressed"),
     }));
     check(
       "Enabling 操作 keeps 查看 enabled",
@@ -185,8 +254,12 @@ export async function verifySystemAdmin(
     // Click member assets view OFF -> both view and operate automatically turn OFF
     await page.click('button[aria-label="成员-资产台账-查看"]');
     const afterViewOff = await page.evaluate(() => ({
-      view: document.querySelector('button[aria-label="成员-资产台账-查看"]')?.getAttribute("aria-pressed"),
-      op: document.querySelector('button[aria-label="成员-资产台账-操作"]')?.getAttribute("aria-pressed"),
+      view: document
+        .querySelector('button[aria-label="成员-资产台账-查看"]')
+        ?.getAttribute("aria-pressed"),
+      op: document
+        .querySelector('button[aria-label="成员-资产台账-操作"]')
+        ?.getAttribute("aria-pressed"),
     }));
     check(
       "Disabling 查看 automatically disables 操作",
@@ -266,13 +339,21 @@ export async function verifySystemAdmin(
       const applyBtn = [...document.querySelectorAll("header button")].find((b) =>
         b.textContent?.includes("应用"),
       );
-      return Boolean(trigger?.textContent?.includes("UTC+00:00") && applyBtn?.hasAttribute("disabled"));
+      return Boolean(
+        trigger?.textContent?.includes("UTC+00:00") && applyBtn?.hasAttribute("disabled"),
+      );
     });
     await shot("desktop-system-settings");
     check("SystemPage settings tab applies searchable timezone to database", true);
 
     // 4. Multi-role verification: log in as ordinary admin
     await switchUser(admUser, tempPw);
+    const hasSysToggle = await page.evaluate(() =>
+      Boolean(document.querySelector('nav .nav-group-toggle[aria-expanded="false"]')),
+    );
+    if (hasSysToggle) {
+      await page.click('nav .nav-group-toggle:has-text("系统管理")');
+    }
     const admNav = await page.evaluate(() => ({
       links: [...document.querySelectorAll("nav a")].map((a) => a.getAttribute("href")),
       roleBadge: document.querySelector(".who-text small")?.textContent?.trim(),
@@ -340,7 +421,11 @@ export async function verifySystemAdmin(
     const memLinks = await page.evaluate(() =>
       [...document.querySelectorAll("nav a")].map((a) => a.getAttribute("href")),
     );
-    check("Member without assets:read hides /assets and 系统管理", !memLinks.includes("/assets"), memLinks);
+    check(
+      "Member without assets:read hides /assets and 系统管理",
+      !memLinks.includes("/assets"),
+      memLinks,
+    );
     await page.goto(`${baseUrl}/assets`);
     await waitIdle("概览");
     check(
@@ -398,17 +483,13 @@ export async function verifySystemAdmin(
       return {
         headers,
         hasHumanBadge: text.includes("人工"),
-        hasGovActions:
-          text.includes("恢复默认权限") &&
-          text.includes("修改系统时区"),
+        hasGovActions: text.includes("恢复默认权限") && text.includes("修改系统时区"),
       };
     });
     await shot("desktop-audit-sources");
     check(
       "AuditPage displays 来源 column, 人工 badge, and formatted governance audit entries",
-      auditInfo.headers.includes("来源") &&
-        auditInfo.hasHumanBadge &&
-        auditInfo.hasGovActions,
+      auditInfo.headers.includes("来源") && auditInfo.hasHumanBadge && auditInfo.hasGovActions,
       auditInfo,
     );
 
