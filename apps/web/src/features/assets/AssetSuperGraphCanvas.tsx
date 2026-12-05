@@ -6,17 +6,7 @@ import type {
   AssetSubgraphPath,
   AssetTopologyResponse,
 } from "@optimax-starter/api";
-import {
-  ChevronDown,
-  ChevronUp,
-  Expand,
-  Focus,
-  Maximize2,
-  Minus,
-  Plus,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, Expand, Focus, Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -218,26 +208,20 @@ export function AssetSuperGraphCanvas({
   topology,
   subgraph,
   spotlight,
-  onToggleSpotlight,
   selectedNodeId,
   onSelectNode,
   onDoubleClickAsset,
   focusTarget,
   activePath,
-  expanded = false,
-  onToggleExpand,
 }: {
   topology: AssetTopologyResponse;
   subgraph?: AssetSubgraphDto | null;
   spotlight: boolean;
-  onToggleSpotlight?: () => void;
   selectedNodeId?: string | null;
   onSelectNode?: (nodeId: string) => void;
   onDoubleClickAsset?: (assetId: number) => void;
   focusTarget?: AssetGraphFocusTarget | null;
   activePath?: AssetSubgraphPath | null;
-  expanded?: boolean;
-  onToggleExpand?: () => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -567,7 +551,7 @@ export function AssetSuperGraphCanvas({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [expanded]);
+  }, []);
 
   // Auto-frame spotlight or overview when subgraph target/mode/size changes cleanly
   const spotlightNodesRef = useRef<{ active: boolean; seedId: string; nodes: AssetGraphNode[] }>({
@@ -1447,10 +1431,7 @@ export function AssetSuperGraphCanvas({
     <div
       ref={wrapRef}
       data-slot="asset-super-graph-canvas"
-      className={cn(
-        "relative w-full overflow-hidden rounded-lg border-[0.5px] border-border bg-card select-none transition-[height] duration-200",
-        expanded ? "h-[560px] sm:h-[640px]" : "h-[460px] sm:h-[520px]",
-      )}
+      className="relative h-full w-full overflow-hidden bg-card select-none"
     >
       <canvas
         ref={canvasRef}
@@ -1567,56 +1548,6 @@ export function AssetSuperGraphCanvas({
           zoomAt(1.75, e.clientX - rect.left, e.clientY - rect.top, 160);
         }}
       />
-
-      {/* Top HUD: Telemetry + Spotlight/Expand Controls */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col-reverse gap-1.5 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className="bg-card/90 backdrop-blur-xs">
-            全图 {topology.stats.nodeCount.toLocaleString()} 节点 /{" "}
-            {topology.stats.edgeCount.toLocaleString()} 条连线
-          </Badge>
-          {highlightSets.active && subgraph ? (
-            <Badge variant="brand" className="bg-card/95 backdrop-blur-xs">
-              聚光灯高亮 {subgraph.stats.highlightedNodeCount} 节点 / 压缩{" "}
-              {subgraph.stats.compressionRatio}%
-            </Badge>
-          ) : (
-            <Badge variant="neutral" className="bg-card/90 backdrop-blur-xs">
-              全域星云鸟瞰模式
-            </Badge>
-          )}
-        </div>
-
-        <div className="pointer-events-auto flex shrink-0 items-center justify-end gap-1.5 self-end sm:self-auto">
-          {onToggleSpotlight ? (
-            <Button
-              type="button"
-              variant={spotlight ? "default" : "outline"}
-              size="xs"
-              aria-pressed={spotlight}
-              className={spotlight ? "shadow-xs" : "bg-card/95 backdrop-blur-xs"}
-              onClick={onToggleSpotlight}
-            >
-              <Sparkles className="size-3.5" />
-              {spotlight ? "聚光灯：已开启" : "聚光灯：已关闭"}
-            </Button>
-          ) : null}
-          {onToggleExpand ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-xs"
-              className="size-7 bg-card/95 backdrop-blur-xs"
-              aria-pressed={expanded}
-              aria-label={expanded ? "收起宽屏画布" : "宽屏展开画布"}
-              title={expanded ? "收起宽屏画布" : "宽屏展开画布"}
-              onClick={onToggleExpand}
-            >
-              <Maximize2 className="size-3.5" />
-            </Button>
-          ) : null}
-        </div>
-      </div>
 
       {/* Bottom-Left Camera & Layout Adjustment Controls */}
       <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5">

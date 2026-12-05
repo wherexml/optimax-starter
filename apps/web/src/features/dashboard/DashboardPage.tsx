@@ -1,6 +1,6 @@
 import { JOB_STATUS_LABELS, JOB_TYPE_LABELS } from "@optimax-starter/api";
 import { type UseQueryResult, useQueries, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Activity,
   ArrowRight,
@@ -28,6 +28,7 @@ import { CategoryBar } from "@/components/ui/category-bar";
 import { DonutChart, type DonutSegment } from "@/components/ui/donut-chart";
 import { KpiCard, KpiCardError, KpiCardSkeleton } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Progress } from "@/components/ui/progress";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Tracker } from "@/components/ui/tracker";
 import { TrendAreaChart, type TrendChartType } from "@/components/ui/trend-area-chart";
@@ -332,31 +333,31 @@ export function DashboardPage() {
     <>
       <PageHeader
         title="概览"
+        switcher={
+          isGovernanceView ? (
+            <div className="w-auto min-w-[164px]">
+              <SegmentedControl
+                label="概览视图"
+                size="sm"
+                value={currentView}
+                onValueChange={setDashView}
+                options={DASHBOARD_VIEW_OPTIONS}
+              />
+            </div>
+          ) : undefined
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-1.5">
-            {isGovernanceView ? (
-              <div className="w-auto min-w-[172px]">
-                <SegmentedControl
-                  label="概览视图"
-                  value={currentView}
-                  onValueChange={setDashView}
-                  options={DASHBOARD_VIEW_OPTIONS}
-                  className="h-8"
-                />
-              </div>
-            ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              title="刷新"
-              aria-label="刷新概览"
-              disabled={fetching}
-              onClick={handleRefresh}
-            >
-              <RotateCw size={15} className={fetching ? "animate-spin" : undefined} />
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            title="刷新"
+            aria-label="刷新概览"
+            disabled={fetching}
+            onClick={handleRefresh}
+          >
+            <RotateCw size={15} className={fetching ? "animate-spin" : undefined} />
+          </Button>
         }
       />
 
@@ -477,25 +478,25 @@ export function DashboardPage() {
               <div className="cq-side-5">
                 <Panel
                   title="最近操作"
-                  action={
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="w-auto min-w-[144px]">
-                        <SegmentedControl
-                          label="操作来源筛选"
-                          value={activitySource}
-                          onValueChange={setActivitySource}
-                          options={ACTIVITY_SOURCE_OPTIONS}
-                          className="h-8"
-                        />
-                      </div>
-                      <Link
-                        to={"/audit" as never}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                      >
-                        <span>操作日志</span>
-                        <ArrowRight size={13} aria-hidden="true" />
-                      </Link>
+                  switcher={
+                    <div className="w-auto min-w-[136px]">
+                      <SegmentedControl
+                        label="操作来源筛选"
+                        size="sm"
+                        value={activitySource}
+                        onValueChange={setActivitySource}
+                        options={ACTIVITY_SOURCE_OPTIONS}
+                      />
                     </div>
+                  }
+                  action={
+                    <Link
+                      to={"/audit" as never}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      <span>操作日志</span>
+                      <ArrowRight size={13} aria-hidden="true" />
+                    </Link>
                   }
                 >
                   <LoadedQuery
@@ -1024,11 +1025,15 @@ function renderPlatformKpi(ctx: {
 function Panel({
   title,
   subtitle,
+  switcher,
   action,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** 左置视图/模式切换器（紧贴面板标题右侧）。 */
+  switcher?: ReactNode;
+  /** 右侧低频跳转或刷新操作。 */
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -1038,15 +1043,18 @@ function Panel({
       aria-labelledby={id}
       className="flex flex-col gap-3 rounded-xl border-[0.5px] border-border bg-card p-4"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id={id} className="m-0 text-[15px] leading-6 font-semibold text-foreground">
-            {title}
-          </h2>
-          {subtitle ? <p className="m-0 mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
-        </div>
-        {action}
-      </header>
+      <div className="flex flex-col gap-0.5">
+        <header className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <h2 id={id} className="m-0 text-[15px] leading-6 font-semibold text-foreground">
+              {title}
+            </h2>
+            {switcher ? <div className="flex flex-wrap items-center gap-2">{switcher}</div> : null}
+          </div>
+          {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
+        </header>
+        {subtitle ? <p className="m-0 text-xs text-muted-foreground">{subtitle}</p> : null}
+      </div>
       {children}
     </section>
   );
@@ -1125,6 +1133,7 @@ function ModuleOverviewPanel({
   selectedModuleId: string;
   onSelectModule: (id: string) => void;
 }) {
+  const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ModuleViewMode>("breakdown");
   const [selectedDimensionKey, setSelectedDimensionKey] = useState<string>("");
 
@@ -1149,41 +1158,45 @@ function ModuleOverviewPanel({
   return (
     <Panel
       title={visibleModules.length > 1 ? "业务模块" : activeModule.label}
+      switcher={
+        visibleModules.length > 1 || hasPreviewTable ? (
+          <>
+            {visibleModules.length > 1 ? (
+              <div className="w-auto min-w-[136px]">
+                <SegmentedControl
+                  label="切换业务模块"
+                  size="sm"
+                  value={selectedModuleId}
+                  onValueChange={(next) => {
+                    setSelectedDimensionKey("");
+                    onSelectModule(next);
+                  }}
+                  options={visibleModules.map((m) => ({ value: m.id, label: m.label }))}
+                />
+              </div>
+            ) : null}
+            {hasPreviewTable ? (
+              <div className="w-auto min-w-[136px]">
+                <SegmentedControl
+                  label="模块展示形态"
+                  size="sm"
+                  value={viewMode}
+                  onValueChange={setViewMode}
+                  options={MODULE_VIEW_OPTIONS}
+                />
+              </div>
+            ) : null}
+          </>
+        ) : undefined
+      }
       action={
-        <div className="flex flex-wrap items-center gap-2">
-          {visibleModules.length > 1 ? (
-            <div className="w-auto min-w-[140px]">
-              <SegmentedControl
-                label="切换业务模块"
-                value={selectedModuleId}
-                onValueChange={(next) => {
-                  setSelectedDimensionKey("");
-                  onSelectModule(next);
-                }}
-                options={visibleModules.map((m) => ({ value: m.id, label: m.label }))}
-                className="h-8"
-              />
-            </div>
-          ) : null}
-          {hasPreviewTable ? (
-            <div className="w-auto min-w-[140px]">
-              <SegmentedControl
-                label="模块展示形态"
-                value={viewMode}
-                onValueChange={setViewMode}
-                options={MODULE_VIEW_OPTIONS}
-                className="h-8"
-              />
-            </div>
-          ) : null}
-          <Link
-            to={activeModule.to as never}
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-          >
-            <span>进入台账</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
-        </div>
+        <Link
+          to={activeModule.to as never}
+          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+        >
+          <span>进入台账</span>
+          <ArrowRight size={13} aria-hidden="true" />
+        </Link>
       }
     >
       <LoadedQuery
@@ -1281,54 +1294,70 @@ function ModuleOverviewPanel({
                 </div>
               ) : breakdownRows.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {dimensions.length > 1 ? activeDimension?.label : summary.breakdownTitle}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-2">
                     {dimensions.length > 1 ? (
                       <div className="w-auto min-w-[144px]">
                         <SegmentedControl
                           label="汇总维度"
+                          size="sm"
                           value={activeDimension?.key ?? ""}
                           onValueChange={setSelectedDimensionKey}
                           options={dimensions.map((d) => ({ value: d.key, label: d.label }))}
-                          className="h-7"
                         />
                       </div>
-                    ) : null}
+                    ) : (
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {summary.breakdownTitle}
+                      </span>
+                    )}
                   </div>
-                  <BarList
-                    items={breakdownRows.map((row) => ({
-                      ...row,
-                      badge:
-                        row.pendingCount !== undefined ? (
-                          row.pendingCount > 0 && row.pendingTo ? (
-                            <Link
-                              to={row.pendingTo as never}
-                              search={(row.pendingSearch ?? {}) as never}
-                              className="inline-flex rounded-[5px] no-underline transition-opacity duration-150 hover:opacity-80"
-                            >
-                              <Badge variant="warning">待复核 {row.pendingCount}</Badge>
-                            </Link>
-                          ) : (
-                            <Badge variant="neutral">待复核 0</Badge>
-                          )
-                        ) : undefined,
-                    }))}
-                    renderRow={(item, content) => {
-                      const row = breakdownRows.find((b) => b.key === item.key);
-                      if (!row?.to) return content;
-                      return (
-                        <Link
-                          to={row.to as never}
-                          search={(row.search ?? {}) as never}
-                          className="flex min-w-0 flex-1 rounded-md text-inherit no-underline transition-colors hover:bg-muted/60"
-                        >
-                          {content}
-                        </Link>
-                      );
-                    }}
-                  />
+                  {(() => {
+                    const maxLabelLength = Math.max(
+                      ...breakdownRows.map((row) => row.label.length),
+                      0,
+                    );
+                    const orientation =
+                      breakdownRows.length >= 4 && breakdownRows.length <= 10 && maxLabelLength <= 4
+                        ? "vertical"
+                        : "horizontal";
+                    const hasInteractiveRows = breakdownRows.some((row) => Boolean(row.to));
+
+                    return (
+                      <BarList
+                        items={breakdownRows}
+                        orientation={orientation}
+                        showGrid
+                        valueUnit={summary.unit}
+                        actionHint={
+                          hasInteractiveRows
+                            ? "点击柱体查看明细（待复核段直达复核队列）"
+                            : undefined
+                        }
+                        getItemAriaLabel={(item) => `查看 ${item.label} 明细`}
+                        onItemClick={
+                          hasInteractiveRows
+                            ? (item, segmentKey) => {
+                                const row = breakdownRows.find((b) => b.key === item.key);
+                                if (!row) return;
+                                if (segmentKey === "pending" && row.pendingCount && row.pendingTo) {
+                                  void navigate({
+                                    to: row.pendingTo as never,
+                                    search: (row.pendingSearch ?? {}) as never,
+                                  });
+                                  return;
+                                }
+                                if (row.to) {
+                                  void navigate({
+                                    to: row.to as never,
+                                    search: (row.search ?? {}) as never,
+                                  });
+                                }
+                              }
+                            : undefined
+                        }
+                      />
+                    );
+                  })()}
                 </div>
               ) : null}
             </div>
@@ -1665,6 +1694,8 @@ function GovernanceView({
   disabledAccountsCount: number;
   timeZone: string;
 }) {
+  const navigate = useNavigate();
+
   return (
     <div className="flex flex-col gap-4">
       {canReadAudit ? (
@@ -1690,15 +1721,17 @@ function GovernanceView({
                 {() => (
                   <BarList
                     items={actionRanking}
-                    renderRow={(item, content) => (
-                      <Link
-                        to={"/audit" as never}
-                        search={{ action: item.key } as never}
-                        className="flex min-w-0 flex-1 rounded-md text-inherit no-underline transition-colors hover:bg-muted/60"
-                      >
-                        {content}
-                      </Link>
-                    )}
+                    showGrid
+                    valueLabelText="操作次数"
+                    valueUnit="次"
+                    actionHint="点击查看对应审计日志"
+                    getItemAriaLabel={(item) => `按操作类型 ${item.label} 查看审计日志`}
+                    onItemClick={(item) =>
+                      void navigate({
+                        to: "/audit" as never,
+                        search: { action: item.key } as never,
+                      })
+                    }
                   />
                 )}
               </LoadedQuery>
@@ -1727,17 +1760,17 @@ function GovernanceView({
                 {() => (
                   <BarList
                     items={actorRanking}
-                    renderRow={(item, content) => {
+                    showGrid
+                    valueLabelText="操作次数"
+                    valueUnit="次"
+                    actionHint="点击按来源筛选审计日志"
+                    getItemAriaLabel={(item) => `按主体 ${item.label} 查看审计日志`}
+                    onItemClick={(item) => {
                       const matched = actorRanking.find((a) => a.key === item.key);
-                      return (
-                        <Link
-                          to={"/audit" as never}
-                          search={{ source: matched?.actorSource ?? "human" } as never}
-                          className="flex min-w-0 flex-1 rounded-md text-inherit no-underline transition-colors hover:bg-muted/60"
-                        >
-                          {content}
-                        </Link>
-                      );
+                      void navigate({
+                        to: "/audit" as never,
+                        search: { source: matched?.actorSource ?? "human" } as never,
+                      });
                     }}
                   />
                 )}
@@ -1789,7 +1822,7 @@ function GovernanceView({
                             </th>
                             <th
                               scope="col"
-                              className="hidden px-3 py-2 text-right font-medium sm:table-cell"
+                              className="hidden min-w-[128px] px-3 py-2 font-medium sm:table-cell"
                             >
                               进度
                             </th>
@@ -1820,8 +1853,16 @@ function GovernanceView({
                                 <td className="px-3 py-2">
                                   <Badge variant={statusVariant}>{statusLabel}</Badge>
                                 </td>
-                                <td className="hidden px-3 py-2 text-right tabular-nums text-muted-foreground sm:table-cell">
-                                  {job.progress}%
+                                <td className="hidden px-3 py-2 sm:table-cell">
+                                  <Progress
+                                    layout="inline"
+                                    size="sm"
+                                    value={job.progress}
+                                    indeterminate={job.status === "pending"}
+                                    tone={job.status === "failed" ? "danger" : "brand"}
+                                    showValue
+                                    ariaLabel={`任务 #${job.id} 进度`}
+                                  />
                                 </td>
                                 <td className="px-3 py-2 text-right text-muted-foreground tabular-nums">
                                   {relativeTime(job.createdAt, timeZone)}

@@ -10,11 +10,11 @@ import {
   RotateCcw,
   Route,
   Sparkles,
-  Waypoints,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CanvasShell } from "@/components/ui/canvas-shell";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { assetsApi } from "@/console-client";
 import { cn } from "@/lib/utils";
@@ -35,8 +35,6 @@ export interface AssetTopologyGraphProps {
   onSelectAsset: (id: number) => void;
   onFilterDomain: (domain: string) => void;
   onFilterOwner: (owner: string) => void;
-  expanded?: boolean;
-  onToggleExpand?: () => void;
 }
 
 const DIRECTION_OPTIONS = [
@@ -59,8 +57,6 @@ export function AssetTopologyGraph({
   onSelectAsset,
   onFilterDomain,
   onFilterOwner,
-  expanded = false,
-  onToggleExpand,
 }: AssetTopologyGraphProps) {
   const defaultSeedId = `AS-${asset.id}`;
   const [seedNodeId, setSeedNodeId] = useState(defaultSeedId);
@@ -138,18 +134,11 @@ export function AssetTopologyGraph({
     return (
       <section
         data-slot="asset-topology-graph"
-        aria-label="全域资产架构超大图与聚光灯"
-        className="flex flex-col gap-3 rounded-xl border-[0.5px] border-border bg-card p-4 sm:p-5"
+        aria-label="资产拓扑画布"
+        className="flex flex-col gap-3 rounded-xl border-[0.5px] border-border bg-card p-4"
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Waypoints className="size-4 text-primary" />
-            全域资产架构超大图与聚光灯
-          </div>
-          <Badge variant="outline">正在加载 1,000+ 节点拓扑</Badge>
-        </div>
         <div className="flex h-[480px] items-center justify-center rounded-lg border-[0.5px] border-border bg-[var(--surface-subtle)] text-sm text-muted-foreground">
-          正在计算全量资产域与上下游链路坐标…
+          正在加载全量资产域与上下游链路坐标…
         </div>
       </section>
     );
@@ -159,14 +148,15 @@ export function AssetTopologyGraph({
     return (
       <section
         data-slot="asset-topology-graph"
-        aria-label="全域资产架构超大图与聚光灯"
-        className="flex flex-col gap-3 rounded-xl border-[0.5px] border-border bg-card p-4 sm:p-5"
+        aria-label="资产拓扑画布"
+        className="flex flex-col gap-3 rounded-xl border-[0.5px] border-border bg-card p-4"
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Waypoints className="size-4 text-primary" />
-            全域资产架构超大图与聚光灯
-          </div>
+        <div className="flex items-center justify-between gap-2 rounded-lg border-[0.5px] border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          <span>
+            {topologyQuery.error instanceof Error
+              ? topologyQuery.error.message
+              : "加载资产拓扑失败"}
+          </span>
           <Button
             type="button"
             size="sm"
@@ -176,70 +166,48 @@ export function AssetTopologyGraph({
             重试加载
           </Button>
         </div>
-        <div className="rounded-lg border-[0.5px] border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          {topologyQuery.error instanceof Error ? topologyQuery.error.message : "加载资产拓扑失败"}
-        </div>
       </section>
     );
   }
 
-  const seedNode = nodeMap.get(subgraph?.seedNodeId ?? defaultSeedId);
-
   return (
     <section
       data-slot="asset-topology-graph"
-      aria-label="全域资产架构超大图与聚光灯"
-      className="flex flex-col gap-3 rounded-xl border-[0.5px] border-border bg-card p-4 sm:p-5"
+      aria-label="资产拓扑画布"
+      className="flex flex-col gap-3"
     >
-      {/* Workbench Header & Inline Controls */}
-      <div className="flex flex-wrap items-end justify-between gap-2.5">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Waypoints className="size-4 shrink-0 text-primary" />
-            <h2 className="m-0 text-[15px] leading-6 font-semibold text-foreground">
-              全域资产架构超大图与聚光灯
-            </h2>
-            <Badge variant="outline" className="font-mono text-[11px]">
-              起点：{seedNode?.code ?? defaultSeedId}
-            </Badge>
-            {seedNodeId !== defaultSeedId ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={() => handleReseed(defaultSeedId)}
-              >
-                <RotateCcw className="size-3" />
-                回到当前资产
-              </Button>
-            ) : null}
-          </div>
-          <p className="m-0 text-xs text-muted-foreground">
-            支持鼠标滚轮缩放、拖拽画布平移、按住节点拖拽微调坐标；切换聚光灯可俯瞰全库{" "}
-            {topology.stats.assetCount.toLocaleString()} 项系统资产架构
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1">
-            <span className="block text-[11px] font-medium text-muted-foreground">追踪方向</span>
+      {/* Shared Left-Anchored CanvasShell: switcher + primary controls + telemetry on left, ONLY fullscreen on right */}
+      <CanvasShell
+        ariaLabel="资产拓扑画布"
+        viewportClassName="h-[460px] sm:h-[520px]"
+        switcher={
+          <SegmentedControl
+            label="拓扑视图切换"
+            size="sm"
+            value={view}
+            onValueChange={(next) => setView(next)}
+            options={[...VIEW_OPTIONS]}
+            className="w-auto min-w-[152px]"
+          />
+        }
+        primaryActions={
+          <>
             <SegmentedControl
               label="链路追踪方向"
+              size="sm"
               value={direction}
               onValueChange={(next) => {
                 setDirection(next);
                 setActivePathId(null);
               }}
               options={[...DIRECTION_OPTIONS]}
-              className="h-8 w-auto min-w-[208px]"
+              className="w-auto min-w-[192px]"
             />
-          </div>
 
-          <div className="space-y-1">
-            <span className="block text-[11px] font-medium text-muted-foreground">
-              子图节点上限
-            </span>
-            <div className="flex h-8 items-center gap-0.5 rounded-md border-[0.5px] border-input bg-card px-1">
+            <div
+              title="子图节点上限"
+              className="inline-flex h-8 items-center gap-0.5 rounded-md border-[0.5px] border-input bg-card px-1"
+            >
               <button
                 type="button"
                 aria-label="减小子图节点数量"
@@ -268,48 +236,73 @@ export function AssetTopologyGraph({
                 <Plus className="size-3" />
               </button>
             </div>
-          </div>
 
-          <div className="space-y-1">
-            <span className="block text-[11px] font-medium text-muted-foreground">视图模式</span>
-            <SegmentedControl
-              label="拓扑视图切换"
-              value={view}
-              onValueChange={(next) => setView(next)}
-              options={[...VIEW_OPTIONS]}
-              className="h-8 w-auto min-w-[164px]"
+            {view === "galaxy" ? (
+              <Button
+                type="button"
+                variant={spotlight ? "default" : "outline"}
+                size="xs"
+                aria-pressed={spotlight}
+                onClick={() => setSpotlight((s) => !s)}
+              >
+                <Sparkles className="size-3.5" />
+                {spotlight ? "聚光灯" : "全图鸟瞰"}
+              </Button>
+            ) : null}
+
+            {seedNodeId !== defaultSeedId ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => handleReseed(defaultSeedId)}
+              >
+                <RotateCcw className="size-3" />
+                回到当前资产
+              </Button>
+            ) : null}
+          </>
+        }
+        status={
+          <>
+            <span>
+              {topology.stats.nodeCount.toLocaleString()} 节点{" "}
+              {topology.stats.edgeCount.toLocaleString()} 连线
+            </span>
+            {spotlight && subgraph ? (
+              <span className="text-foreground">
+                高亮 {subgraph.stats.highlightedNodeCount} 节点
+              </span>
+            ) : null}
+          </>
+        }
+      >
+        {view === "galaxy" ? (
+          <AssetSuperGraphCanvas
+            topology={topology}
+            subgraph={subgraph}
+            spotlight={spotlight}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={(id) => handleSelectNode(id)}
+            onDoubleClickAsset={(targetAssetId) => {
+              if (targetAssetId !== asset.id) onSelectAsset(targetAssetId);
+            }}
+            focusTarget={focusTarget}
+            activePath={activePath}
+          />
+        ) : subgraph ? (
+          <div className="h-full overflow-y-auto bg-card p-3">
+            <AssetSwimlaneView
+              topology={topology}
+              subgraph={subgraph}
+              selectedNodeId={selectedNodeId}
+              activePath={activePath}
+              onSelectNode={(id) => handleSelectNode(id)}
+              onFocusNode={(id) => focusOnCanvas(id)}
             />
           </div>
-        </div>
-      </div>
-
-      {/* Main Visualization Surface: Interactive Canvas2D vs Structured 5-Lane Swimlane */}
-      {view === "galaxy" ? (
-        <AssetSuperGraphCanvas
-          topology={topology}
-          subgraph={subgraph}
-          spotlight={spotlight}
-          onToggleSpotlight={() => setSpotlight((s) => !s)}
-          selectedNodeId={selectedNodeId}
-          onSelectNode={(id) => handleSelectNode(id)}
-          onDoubleClickAsset={(targetAssetId) => {
-            if (targetAssetId !== asset.id) onSelectAsset(targetAssetId);
-          }}
-          focusTarget={focusTarget}
-          activePath={activePath}
-          expanded={expanded}
-          onToggleExpand={onToggleExpand}
-        />
-      ) : subgraph ? (
-        <AssetSwimlaneView
-          topology={topology}
-          subgraph={subgraph}
-          selectedNodeId={selectedNodeId}
-          activePath={activePath}
-          onSelectNode={(id) => handleSelectNode(id)}
-          onFocusNode={(id) => focusOnCanvas(id)}
-        />
-      ) : null}
+        ) : null}
+      </CanvasShell>
 
       {/* Ordered Propagation Paths Strip */}
       {subgraph && subgraph.orderedPaths.length > 0 ? (
@@ -566,17 +559,13 @@ function TopologySelectionInspector({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className={
-                    selected.objectType === "Asset"
-                      ? "font-mono text-xs font-semibold text-foreground"
-                      : "text-sm font-semibold text-foreground"
-                  }
-                >
-                  {selected.code}
+                <span className="text-sm font-semibold text-foreground">
+                  {selected.objectType === "Asset" ? selected.label : selected.code}
                 </span>
                 {selected.objectType === "Asset" ? (
-                  <span className="text-sm font-semibold text-foreground">{selected.label}</span>
+                  <span className="rounded-md border-[0.5px] border-border bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+                    {selected.code}
+                  </span>
                 ) : null}
                 <AssetTypeBadge node={selected} />
                 {selected.stage ? (

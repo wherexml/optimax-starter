@@ -17,6 +17,7 @@ import { DataTable } from "@/components/table/DataTable";
 import { TableExportMenu } from "@/components/table/TableExportMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/toast";
 import { storageKey } from "@/config/app-config";
 import { attachmentDownloadPath, isActiveJob, jobArtifactId, jobsApi } from "@/console-client";
@@ -166,26 +167,18 @@ export function JobsTab() {
         header: "进度",
         enableSorting: false,
         cell: (c) => {
+          const job = c.row.original;
           const value = Math.max(0, Math.min(100, Number(c.getValue()) || 0));
           return (
-            <div className="flex min-w-24 items-center gap-2">
-              <div
-                role="progressbar"
-                aria-label={`JOB-${c.row.original.id} 进度`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={value}
-                className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
-              >
-                <div
-                  className="h-full rounded-full bg-primary transition-[width]"
-                  style={{ width: `${value}%` }}
-                />
-              </div>
-              <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
-                {value}%
-              </span>
-            </div>
+            <Progress
+              layout="inline"
+              size="md"
+              value={value}
+              indeterminate={job.status === "pending"}
+              tone={job.status === "failed" ? "danger" : "brand"}
+              showValue
+              ariaLabel={`JOB-${job.id} 进度`}
+            />
           );
         },
       },

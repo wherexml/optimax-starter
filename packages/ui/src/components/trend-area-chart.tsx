@@ -1,4 +1,10 @@
-import { useId, useState, type ReactNode } from "react";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@optimax-starter/ui/components/segmented-control";
+import { DATA_TONE_STYLES, type DataTone } from "@optimax-starter/ui/lib/data-tone";
+import { cn } from "@optimax-starter/ui/lib/utils";
+import { type ReactNode, useId, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -10,9 +16,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { SegmentedControl, type SegmentedOption } from "@optimax-starter/ui/components/segmented-control";
-import { DATA_TONE_STYLES, type DataTone } from "@optimax-starter/ui/lib/data-tone";
-import { cn } from "@optimax-starter/ui/lib/utils";
 
 export interface TrendSeries {
   key: string;
@@ -44,6 +47,8 @@ export interface TrendAreaChartProps<T extends string = string> {
   summaryMetrics?: readonly TrendSummaryMetric[];
   height?: number;
   emptyLabel?: string;
+  /** 右侧低频补充链接或动作（视图与区间切换固定靠左紧贴标题）。 */
+  headerAction?: ReactNode;
   footer?: ReactNode;
   className?: string;
 }
@@ -113,6 +118,7 @@ export function TrendAreaChart<T extends string = string>({
   summaryMetrics,
   height = 200,
   emptyLabel = "所选时间范围内暂无记录",
+  headerAction,
   footer,
   className,
 }: TrendAreaChartProps<T>) {
@@ -149,40 +155,43 @@ export function TrendAreaChart<T extends string = string>({
         className,
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id={headingId} className="m-0 text-[15px] leading-6 font-semibold text-foreground">
-            {title}
-          </h2>
-          {subtitle ? <p className="m-0 mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {showTypeSwitch ? (
-            <div className="w-auto min-w-[104px]">
-              <SegmentedControl
-                label="图表形态"
-                value={activeChartType}
-                onValueChange={handleChartTypeChange}
-                options={[
-                  { value: "area", label: "面积" },
-                  { value: "bar", label: "柱状" },
-                ]}
-                className="h-8"
-              />
-            </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <h2 id={headingId} className="m-0 text-[15px] leading-6 font-semibold text-foreground">
+              {title}
+            </h2>
+            {showTypeSwitch ? (
+              <div className="w-auto min-w-[100px]">
+                <SegmentedControl
+                  label="图表形态"
+                  size="sm"
+                  value={activeChartType}
+                  onValueChange={handleChartTypeChange}
+                  options={[
+                    { value: "area", label: "面积" },
+                    { value: "bar", label: "柱状" },
+                  ]}
+                />
+              </div>
+            ) : null}
+            {range && rangeOptions?.length && onRangeChange ? (
+              <div className="w-auto min-w-[116px]">
+                <SegmentedControl
+                  label="时间范围"
+                  size="sm"
+                  value={range}
+                  onValueChange={onRangeChange}
+                  options={rangeOptions}
+                />
+              </div>
+            ) : null}
+          </div>
+          {headerAction ? (
+            <div className="flex shrink-0 items-center gap-2">{headerAction}</div>
           ) : null}
-          {range && rangeOptions?.length && onRangeChange ? (
-            <div className="w-auto min-w-[120px]">
-              <SegmentedControl
-                label="时间范围"
-                value={range}
-                onValueChange={onRangeChange}
-                options={rangeOptions}
-                className="h-8"
-              />
-            </div>
-          ) : null}
         </div>
+        {subtitle ? <p className="m-0 text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>
 
       {summaryMetrics && summaryMetrics.length > 0 ? (
@@ -234,10 +243,7 @@ export function TrendAreaChart<T extends string = string>({
       ) : null}
 
       {!data.length ? (
-        <div
-          className="grid place-items-center text-sm text-muted-foreground"
-          style={{ height }}
-        >
+        <div className="grid place-items-center text-sm text-muted-foreground" style={{ height }}>
           {emptyLabel}
         </div>
       ) : (

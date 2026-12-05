@@ -122,6 +122,7 @@ AI 智能助理面向两类人群，体验分层是强制红线，验收逐项�
 ### 页面标题区
 
 - 页面顶部与内容区统一收紧：桌面内容区采用全宽流式布局（不设 `max-width` 居中留白），上内边距 16px、左右内边距 20px、下内边距 36px（手机 12px / 16px / 32px）；共享 PageHeader 最小高度分别为 40px / 44px，标题到首块内容间距 12px。带操作按钮的标题行使用同一组件，不另加外边距。
+- **左重心头部原则**：`PageHeader`、卡片头（`.panel-head` / `Panel`）、图表头（`TrendAreaChart`）与画布顶栏（`CanvasShell`）中的**视图/模式切换器（`SegmentedControl`）、高频主操作和实时计数统一放在左侧**（紧贴标题或直接替代冗余标题）；右侧仅留低频或窗口级动作（如 `刷新`、`进入台账 →`、`全屏 / 退出全屏`）。禁止在宽屏下用 `justify-between` 把切换项推向最右，也不在左侧堆放草案标签或大段说明文字。
 - 页内 Tab 与面板间距 12px；资产自然语言输入区到下方表格间距同为 12px。顶部节奏由共享样式维护，不逐页叠加留白。
 
 标题区必须回答四件事：
@@ -161,7 +162,7 @@ AI 智能助理面向两类人群，体验分层是强制红线，验收逐项�
 
 ### 对象详情型结构
 
-- 顶部身份区：名称、编号、状态、等级、更新时间、主操作。
+- 顶部身份区：名称、编号、状态、等级、更新时间、主操作（对象标题居左顶格，编号与状态标签紧跟标题右侧，禁止将编号胶囊放在标题左侧顶偏轴线）。
 - 主体优先分为：摘要、证据/来源、影响范围、建议动作、历史时间线。
 - 复杂对象可用 tabs，但默认视图必须先解决“当前状态和下一步”。
 - 删除、关闭、归档、发布、回滚要二次确认并说明影响。
@@ -179,17 +180,18 @@ AI 智能助理面向两类人群，体验分层是强制红线，验收逐项�
 
 - **轻量抽屉样板**：`/accounts`（账户档案 + 权限变更入口）、`/audit`（审计单条事件核查 + 原文细节）保持 `DetailDrawer`。
 - **分析型独立详情页双栏流式标准骨架**（参考 [资产详情页](./apps/web/src/features/assets/AssetDetailPage.tsx)）：
-  1. **上下文返回与队列栏**：左上 `← 返回<列表>`（保留列表筛选、排序与分页 URL 参数），右上「上一条 / 下一条」与队列位置指示，使审阅无需频繁往返列表页。
+  1. **上下文返回栏**：左上 `← 返回<列表>`（保留列表筛选、排序与分页 URL 参数），便于原位返回当前列表视图。
   2. **身份与动作标题区（`PageHeader`）**：编号胶囊 + 对象名称 `<h1>` + 状态 `Badge`，右侧聚合主要状态流转、编辑、删除及可选 AI 助理入口。
   3. **定量指标带（`KpiCard`）**：首屏给出 3–4 项同域/团队体量、达标率、待处理数或关联活动计数。
-  4. **主分析与档案双栏（基于 `.content` 容器查询 `.cq-split-12` / `.cq-split-12-tight` 按 `7:5` 分配；容器窄于 `1040px` 或移动端自动下沉堆叠）**：左侧 `cq-main-7`（7/12）承载高带宽拓扑图、影响面大图或交互画布；右侧 `cq-side-5` / `cq-side-stack` 承载纯中文双列档案、治理核查 `Tracker` 与 `DonutChart`/`BarList` 对标。双栏页、设置表单与分栏仪表盘统一使用 `.content` 容器查询类（`.cq-split-12`、`.cq-split-12-tight`、`.cq-main-8` / `.cq-side-4`、`.cq-main-7` / `.cq-side-5`、`.cq-col-6`、`.cq-cards-4`、`.cq-grid-2`、`.cq-grid-3`、`.cq-kpi-4`），避免写死视口断点 `xl:grid-cols-*` / `lg:grid-cols-*`，确保右侧打开智能助理抽屉或左侧菜单栏按内容扩宽至 `208px`–`264px` 时，正文栏位依据剩余宽度同步响应；打开右侧智能助理或视口宽度低于 `1320px`（回滞恢复阈值 `1360px`）时，桌面左侧导航自动临时收起为 `64px`，且不覆盖用户持久化偏好；折叠态与超长截断菜单项由右侧即时 `Tooltip` 补充完整文案。
+  4. **主分析与档案双栏（基于 `.content` 容器查询 `.cq-split-12` / `.cq-split-12-tight` 按 `7:5` 分配；容器窄于 `1040px` 或移动端自动下沉堆叠）**：左侧 `cq-main-7`（7/12）承载高带宽拓扑图、影响面大图或交互画布；右侧 `cq-side-5` / `cq-side-stack` 承载纯中文双列档案、治理核查 `Tracker` 与 `DonutChart`/`BarList` 对标。双栏页、设置表单与分栏仪表盘统一使用 `.content` 容器查询类（`.cq-split-12`、`.cq-split-12-tight`、`.cq-main-8` / `.cq-side-4`、`.cq-main-7` / `.cq-side-5`、`.cq-col-6`、`.cq-cards-4`、`.cq-grid-2`、`.cq-grid-3`、`.cq-kpi-4`），避免写死视口断点 `xl:grid-cols-*` / `lg:grid-cols-*`，确保右侧打开智能助理抽屉或左侧菜单栏按内容扩宽至 `176px`–`224px`（`≤ 1440px` 笔记本屏上限 `192px`）时，正文栏位依据剩余宽度同步响应；打开右侧智能助理或视口宽度低于 `1320px`（回滞恢复阈值 `1360px`）时，桌面左侧导航自动临时收起为 `56px`，且不覆盖用户持久化偏好；移动端侧栏抽屉收紧为 `min(220px, 76vw)`；折叠态与超长截断菜单项由右侧即时 `Tooltip` 补充完整文案。
   5. **底部关联明细（`PageTabs`）**：挂载同域关联实体子表、附件凭证与操作审计时间线。
 - **字段标签可读性红线**：界面与审计摘要严禁直接裸露 camelCase / snake_case 代码键名或调试拼接串（例如 `infeasibleReason`、`vendorCount=1`）。所有字段与动作详情必须经前端语义映射字典转为自然中文；较长英文标识符或编码必须配合 `truncate`、独立分行或对齐栅格，禁止在窄列内逐字折行挤压。
 
 ### 可视化画布型结构
 
-- 主画布区域优先全宽，不能被装饰卡片压缩。
-- 画布旁或下方提供图层/维度控制、排行、筛选和明细入口。
+- 画布页统一套用共享 `@optimax-starter/ui/components/canvas-shell`（`CanvasShell`）：左置统一顶栏承载视图切换、主操作与对象计数，右侧只留窗口级 `全屏 / 退出全屏 Esc`；内嵌态与全屏态共用同一顶栏，避免小屏压扁标题。
+- 主画布区域优先全宽，不能被装饰卡片或静态说明压缩。
+- 画布左下放相机控制（适应画布、缩放、重置位置），右下放可折叠图例；右侧属性抽屉展开时图例自动左移避让。
 - 颜色只表达风险、状态或分类，不做装饰性随机配色。
 - 点位、线路、区域、节点、关系必须有图例和空数据态。
 - 可视化加载失败时，保留列表或摘要作为降级查看方式。
@@ -533,3 +535,17 @@ small: { fontSize: '12px', fontWeight: '400', lineHeight: '18px' }
 - 缩放原点是打开弹窗那个按钮的中心，并限制在弹窗范围内；键盘打开或找不到按钮时以弹窗中心为原点。按钮在弹窗首次渲染、自动聚焦之前读取。
 - 按钮只通过颜色和阴影给出反馈，不移动、不缩放。`prefers-reduced-motion` 下关闭全部动效。
 - 搜索、命令面板与选择器弹窗使用 `placement="top"` 顶部锚定与定高容器，进退场采用纯透明度淡入淡出（不做缩放），保证从打开首帧起外框与输入框位移均为 `0px`，不随列表条数变化发生垂直跳动。
+
+---
+
+## 16. 高频组件与审计 `changes` 写法速查
+
+派生新业务页面时，直接复用下列已封装组件与类型契约，避免临时拼装 Tailwind 语义变量或踩中参数命名偏差：
+
+| 组件 / 契约 | 导入路径 | 关键 Props / 用法 | 注意事项 |
+| --- | --- | --- | --- |
+| `AlertBanner` | `@/components/ui/alert-banner` | `tone="warning" \| "danger" \| "info" \| "success"`、`title?`、`action?`、`children` | 内置 16px Lucide 图标与 `0.5px` 语义边框（`--warning-border` / `--danger-border` / `--success-border`），禁止左侧粗色条 |
+| `SmartPagination` | `@/components/ui/pagination` | `currentPage`（1-based）、`totalPages`、`onPageChange`、`pageSize?`、`onPageSizeChange?` | 没有 `page` / `total` props，需先用 `Math.max(1, Math.ceil(total / size))` 算 `totalPages` |
+| `ConfirmDialog` | `@/components/crud/ConfirmDialog` | `title`、`description`、`submitText`、`submitVariant?`、`action`、`close`、`trigger` | 仅在条件渲染挂载时打开（无需 `open` prop），`action` 为返回 `Promise` 的异步函数 |
+| `PageTabs` | `@/components/ui/page-tabs` | `label`、`items`、`value`、`onValueChange`、`hideSingleTab?`，配合 `PageTabsPanel` | 侧栏最多二级；第三级及更深切换统一走内容区顶部 `PageTabs` |
+| `AuditDetail` + `changes` | `@optimax-starter/api` & `audit-field-labels.ts` | 新增审计字段先扩展 `AuditDetail`，更新对照优先使用 `changes: [{ field, from, to }]`，并在 `AUDIT_FIELD_LABELS[scope]` 登记中文标签 | 未登记字段在审计详情抽屉会显示「未登记字段」；邮箱/公司/密钥键会被 `sanitizeAuditDetail` 自动脱敏 |

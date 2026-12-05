@@ -3,19 +3,17 @@
 // 1. 每个条目通过 `permissionCode` 自动按当前登录用户权限加载（无权用户零 403 请求）。
 // 2. 通过 `fetchSummary()` 返回主 KPI 卡片、状态分段条（CategoryBar）、分类排行条（BarList）与可选待办队列。
 // 3. 请保留 `@starter:dashboard-modules` 注释锚点，以便后续 `gen:module` 自动追加新模块。
-import { Boxes, type LucideIcon } from "lucide-react";
+
 import type { BarListItem } from "@optimax-starter/ui/components/bar-list";
 import type { CategoryBarSegment } from "@optimax-starter/ui/components/category-bar";
 import type { DataTone } from "@optimax-starter/ui/lib/data-tone";
+import { Boxes, type LucideIcon } from "lucide-react";
 import type { NavTarget } from "@/config/app-config";
 // @starter:example-assets-start
 import type { Asset } from "@/console-client";
 // @starter:example-assets-end
 import { request } from "@/console-client";
-import {
-  summarizeGeneratedRows,
-  type GeneratedModuleFieldConfig,
-} from "./dashboard-utils";
+import { type GeneratedModuleFieldConfig, summarizeGeneratedRows } from "./dashboard-utils";
 
 export interface DashboardStatBadgeLink {
   label: string;
@@ -146,10 +144,7 @@ const assetsDashboardModule: DashboardModuleSpec = {
     }));
     ownerRows.sort((a, b) => b.pending - a.pending || b.total - a.total);
 
-    const orderedPreviewSource = [
-      ...pending,
-      ...rows.filter((r) => r.stage !== "待复核"),
-    ];
+    const orderedPreviewSource = [...pending, ...rows.filter((r) => r.stage !== "待复核")];
 
     return {
       total: rows.length,
@@ -203,6 +198,10 @@ const assetsDashboardModule: DashboardModuleSpec = {
         label: d.domain,
         value: d.total,
         tone: "brand",
+        segments: [
+          { key: "registered", label: "已登记", value: d.total - d.pending, tone: "brand" },
+          { key: "pending", label: "待复核", value: d.pending, tone: "warning" },
+        ],
         to: "/assets",
         search: { domain: d.domain },
         pendingCount: d.pending,
@@ -218,6 +217,10 @@ const assetsDashboardModule: DashboardModuleSpec = {
             label: d.domain,
             value: d.total,
             tone: "brand",
+            segments: [
+              { key: "registered", label: "已登记", value: d.total - d.pending, tone: "brand" },
+              { key: "pending", label: "待复核", value: d.pending, tone: "warning" },
+            ],
             to: "/assets",
             search: { domain: d.domain },
             pendingCount: d.pending,
@@ -233,11 +236,15 @@ const assetsDashboardModule: DashboardModuleSpec = {
             label: o.owner,
             value: o.total,
             tone: "brand",
+            segments: [
+              { key: "registered", label: "已登记", value: o.total - o.pending, tone: "brand" },
+              { key: "pending", label: "待复核", value: o.pending, tone: "warning" },
+            ],
             to: "/assets",
-            search: { q: o.owner },
+            search: { owner: o.owner },
             pendingCount: o.pending,
             pendingTo: "/assets",
-            pendingSearch: { q: o.owner, stage: "待复核" },
+            pendingSearch: { owner: o.owner, stage: "待复核" },
           })),
         },
       ],
@@ -330,7 +337,10 @@ export function createGeneratedModuleSpec(options: {
         primaryLinks: summary.segments.slice(0, 3).map((seg) => ({
           label: `${seg.label} ${seg.value}`,
           to: options.to,
-          search: enumName && seg.key !== "yes" && seg.key !== "no" ? { [enumName]: seg.label } : undefined,
+          search:
+            enumName && seg.key !== "yes" && seg.key !== "no"
+              ? { [enumName]: seg.label }
+              : undefined,
         })),
         secondaryStat:
           summary.secondaryLabel && summary.secondaryValue !== undefined
@@ -347,7 +357,10 @@ export function createGeneratedModuleSpec(options: {
         segments: summary.segments.map((seg) => ({
           ...seg,
           to: options.to,
-          search: enumName && seg.key !== "yes" && seg.key !== "no" ? { [enumName]: seg.label } : undefined,
+          search:
+            enumName && seg.key !== "yes" && seg.key !== "no"
+              ? { [enumName]: seg.label }
+              : undefined,
         })),
         breakdownTitle: summary.breakdownTitle,
         breakdown: summary.breakdown.map((row) => ({
@@ -387,7 +400,10 @@ export function createGeneratedModuleSpec(options: {
           unit: "条",
           tone: seg.tone ?? "brand",
           to: options.to,
-          search: enumName && seg.key !== "yes" && seg.key !== "no" ? { [enumName]: seg.label } : undefined,
+          search:
+            enumName && seg.key !== "yes" && seg.key !== "no"
+              ? { [enumName]: seg.label }
+              : undefined,
         })),
       };
     },

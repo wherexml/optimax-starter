@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { BarList, type BarListItem } from "@/components/ui/bar-list";
@@ -44,8 +44,13 @@ export function AssetLedgerAnalyticsPanel({
     key: item.name,
     label: item.name,
     value: item.total,
-    valueLabel: `${item.total} 项 (已登记 ${item.registered})`,
-    tone: activeDomains.includes(item.name) ? "brand" : "neutral",
+    valueLabel: item.total.toLocaleString("zh-CN"),
+    tone: "brand",
+    selected: activeDomains.includes(item.name),
+    segments: [
+      { key: "registered", label: "已登记", value: item.registered, tone: "brand" },
+      { key: "pending", label: "待复核", value: item.pending, tone: "warning" },
+    ],
   }));
 
   const sortedOwners = [...(summary?.ownerBreakdown ?? [])].sort(
@@ -53,16 +58,35 @@ export function AssetLedgerAnalyticsPanel({
   );
   const topOwners = sortedOwners.slice(0, 4);
   const hasAnyPending = topOwners.some((o) => o.pending > 0);
-  const ownerItems: BarListItem[] = topOwners.map((item) => ({
-    key: item.name,
-    label: item.name,
-    value: hasAnyPending ? item.pending : item.total,
-    valueLabel: `待复核 ${item.pending} / 共 ${item.total}`,
-    tone: activeOwners.includes(item.name) ? "brand" : item.pending > 0 ? "warning" : "neutral",
-  }));
+  const singleOwnerMode = topOwners.length === 1 && hasAnyPending;
+
+  const ownerItems: BarListItem[] = topOwners.map((item) => {
+    const pendingRate = item.total > 0 ? Math.round((item.pending / item.total) * 1000) / 10 : 0;
+    return {
+      key: item.name,
+      label: item.name,
+      value: hasAnyPending ? item.pending : item.total,
+      valueLabel: singleOwnerMode
+        ? `${item.pending} / ${item.total}`
+        : (hasAnyPending ? item.pending : item.total).toLocaleString("zh-CN"),
+      tone: activeOwners.includes(item.name) ? "brand" : item.pending > 0 ? "warning" : "neutral",
+      selected: activeOwners.includes(item.name),
+      details: hasAnyPending
+        ? [
+            { label: "团队总计", value: `${item.total.toLocaleString("zh-CN")} 项` },
+            { label: "待复核占比", value: `${pendingRate}%` },
+          ]
+        : [
+            { label: "已登记", value: `${item.registered.toLocaleString("zh-CN")} 项` },
+            { label: "待复核", value: "0 项" },
+          ],
+    };
+  });
 
   const domainCeiling = Math.max(topDomains[0]?.value ?? 1, 1);
-  const ownerCeiling = Math.max(...ownerItems.map((item) => item.value), 1);
+  const ownerCeiling = singleOwnerMode
+    ? Math.max(topOwners[0]?.total ?? 1, 1)
+    : Math.max(...ownerItems.map((item) => item.value), 1);
 
   return (
     <section
@@ -137,63 +161,82 @@ export function AssetLedgerAnalyticsPanel({
             />
           </div>
 
-          <div className="flex min-w-0 flex-col gap-2 rounded-lg border-[0.5px] border-border bg-background/50 p-3">
+          <div className="flex min-w-0 flex-col justify-between gap-2 rounded-lg border-[0.5px] border-border bg-background/50 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">业务域分布（Top 4）</span>
-              <span className="text-[11px] text-muted-foreground">点击筛选</span>
+              {activeDomains.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    for (const d of activeDomains) onToggleDomain(d);
+                  }}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-accent"
+                >
+                  <span>已选 {activeDomains.length} 项</span>
+                  <X size={11} aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-2.5 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+                    已登记
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span
+                      aria-hidden="true"
+                      className="size-1.5 rounded-full"
+                      style={{ backgroundColor: "var(--warning-solid, #f5a623)" }}
+                    />
+                    待复核
+                  </span>
+                </span>
+              )}
             </div>
             <BarList
               items={topDomains}
               maxValue={domainCeiling}
+              compact
+              showLegend={false}
+              valueUnit="项"
+              actionHint="点击按业务域筛选或取消"
               emptyLabel="当前无匹配业务域"
-              renderRow={(item, barContent) => {
-                const selected = activeDomains.includes(item.key);
-                return (
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    aria-label={`按业务域 ${item.label} 筛选`}
-                    onClick={() => onToggleDomain(item.key)}
-                    className={cn(
-                      "flex w-full min-w-0 flex-1 rounded-md text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring",
-                      selected && "ring-1 ring-primary/50",
-                    )}
-                  >
-                    {barContent}
-                  </button>
-                );
-              }}
+              getItemAriaLabel={(item) => `按业务域 ${item.label} 筛选`}
+              onItemClick={(item) => onToggleDomain(item.key)}
             />
           </div>
 
-          <div className="flex min-w-0 flex-col gap-2 rounded-lg border-[0.5px] border-border bg-background/50 p-3">
+          <div className="flex min-w-0 flex-col justify-between gap-2 rounded-lg border-[0.5px] border-border bg-background/50 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">
                 责任团队待复核关注（Top 4）
               </span>
-              <span className="text-[11px] text-muted-foreground">点击筛选</span>
+              {activeOwners.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    for (const o of activeOwners) onToggleOwner(o);
+                  }}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-accent"
+                >
+                  <span>已选 {activeOwners.length} 项</span>
+                  <X size={11} aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  {hasAnyPending ? "待复核数" : "资产规模"}
+                </span>
+              )}
             </div>
             <BarList
               items={ownerItems}
               maxValue={ownerCeiling}
+              compact
+              valueLabelText={hasAnyPending ? "待复核" : "资产规模"}
+              valueUnit="项"
+              actionHint="点击按责任团队筛选或取消"
               emptyLabel="当前无匹配团队"
-              renderRow={(item, barContent) => {
-                const selected = activeOwners.includes(item.key);
-                return (
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    aria-label={`按责任团队 ${item.label} 筛选`}
-                    onClick={() => onToggleOwner(item.key)}
-                    className={cn(
-                      "flex w-full min-w-0 flex-1 rounded-md text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring",
-                      selected && "ring-1 ring-primary/50",
-                    )}
-                  >
-                    {barContent}
-                  </button>
-                );
-              }}
+              getItemAriaLabel={(item) => `按责任团队 ${item.label} 筛选`}
+              onItemClick={(item) => onToggleOwner(item.key)}
             />
           </div>
         </div>

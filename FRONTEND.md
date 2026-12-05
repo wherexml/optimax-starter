@@ -219,7 +219,7 @@ AppShell
 ### 独立详情页路由与筛选上下文透传
 
 - 满足 [DESIGN 详情承载选型](./DESIGN.md#详情承载选型独立详情页-vs-右侧抽屉) 任一条件时，使用 TanStack Router 非嵌套兄弟路由文件 `apps/web/src/routes/<slug>_.$id.tsx`（声明 `createFileRoute("/<slug>_/$id")` 与复用列表页 `validateSearch`），避免与父级列表 `routes/<slug>.tsx` 发生 `<Outlet />` 嵌套冲突，同时保持侧栏 `<Link to="/<slug>">` 前缀高亮与 `isPathAccessible` 权限拦截。
-- 列表页通过 `navigate({ to: "/<slug>/$id", params: { ... }, search })` 透传筛选/排序/分页查询参数；详情页左上角 `<Link to="/<slug>" search={search}>` 原位返回，并由后端按同一筛选队列返回 `neighbor` 供「上一条 / 下一条」切换。新生成模块可传入 `--detail page`（默认 `drawer`）。
+- 列表页通过 `navigate({ to: "/<slug>/$id", params: { ... }, search })` 透传筛选/排序/分页查询参数；详情页左上角 `<Link to="/<slug>" search={search}>` 原位返回。新生成模块可传入 `--detail page`（默认 `drawer`）。
 
 路由事实表：
 

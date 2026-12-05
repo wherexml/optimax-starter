@@ -11,7 +11,7 @@ OptiMax Starter 是一个可直接运行的企业级管理后台脚手架：内�
 - **菜单栏内容自适应与全站容器查询栅格**：桌面侧栏宽度按品牌名与可见菜单内容在 `208px`–`264px` 区间弹性自适应（短菜单维持 `208px`，超长自动省略并按需弹出右侧即时 `Tooltip`），联动同步全屏智能助理左边界；打开智能助理或窄桌面（`< 1320px`）自动临时收起至 `64px` 图标轨并补全全量 `aria-label` 与右侧即时 `Tooltip`；主内容区统一迁移至 `.content` 容器查询（`.cq-cards-4` / `.cq-grid-3` / `.cq-split-12`），消除侧栏伸缩或展开抽屉时的卡片挤压。
 - **可选 AI 智能助理、全域实体检索与客户端 WebMCP**：内置 `@optimax-starter/agent` 运行时与右侧可拖拽/正文全屏助理抽屉，支持网页端 AES-256-GCM 加密直配模型（零环境变量门禁，含测试连接与清空配置）、`/` 快捷指令、`@` 业务实体实时检索、跨轮引用继承、正文 `AS-*` 实体跳转芯片、写操作人工确认卡与 `createAgent` / WebMCP 桥接；`Cmd/Ctrl+K` 同步直达业务实体详情页；支持 `--no-agent` 一键完整剥离。
 - **UI SDK `0.1.0-beta.17` 底座收敛**：彻底移除 `@base-ui/react`，基于 `@ui-sdk/react` / `@ui-sdk/core` 统一封装 `tooltip`、`dropdown-menu`、`segmented-control`、`switch`、`slider`、`resizable`、`alert-dialog`、`command`、`trigger-menu` 与 `data-agent-confirm` 人工确认门禁。
-- **千级示例资产与 Canvas2D 超大图详情页**：幂等预置 1,000 条多业务域资产，新增台账顶部结构分析面板与 `/assets/$assetId` 独立可视化详情页（2400 x 1600 High-DPI Canvas2D 全域超大图、聚光灯子图、5 层关联泳道与队列上下条审阅）。
+- **千级示例资产与 Canvas2D 超大图详情页**：幂等预置 1,000 条多业务域资产，新增台账顶部结构分析面板与 `/assets/$assetId` 独立可视化详情页（2400 x 1600 High-DPI Canvas2D 全域超大图、聚光灯子图与 5 层关联泳道）。
 - **认证与系统治理增强**：登录会话默认 7 天（168 小时，可在 `/system?tab=settings` 1–2,160 小时直接输入配置）并启用活跃请求 5 分钟滑动顺延；新增 419 项可搜索 IANA 时区与右上角统一「应用」（`Cmd/Ctrl+S`）；新增按需开启的飞书企业 OAuth 2.0 + PKCE S256 登录 Skill；登录页原生适配浏览器密码管理器（`PasswordCredential` + SPA 同文档无刷新跳转）。
 - **脚手架工程闭环**：新增派生项目三路合并增量升级器 `scripts/upgrade-starter.mjs`、`gen:module` 支持 `--detail drawer|page` 与 `--code-prefix` Agent 工具模板，CI 接入 Playwright 无头 Chromium 冒烟门禁 `scripts/e2e/ci-web-smoke.mjs`。
 

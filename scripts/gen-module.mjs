@@ -1730,33 +1730,11 @@ function buildWebDetailPageContent() {
     })
     .join("\n");
 
-  const filterSearchLines = [];
-  for (const f of fields) {
-    if (f === searchField) {
-      filterSearchLines.push('    if (params.q) qs.set("q", params.q);');
-      filterSearchLines.push('    if (params.q && params.qOp) qs.set("qOp", params.qOp);');
-    } else if (f.type === "enum") {
-      filterSearchLines.push(`    if (params.${f.name}) {`);
-      filterSearchLines.push(
-        `      const vals = Array.isArray(params.${f.name}) ? params.${f.name} : [params.${f.name}];`,
-      );
-      filterSearchLines.push(`      for (const v of vals) if (v) qs.append("${f.name}", v);`);
-      filterSearchLines.push("    }");
-    } else if (f.type === "date") {
-      filterSearchLines.push(
-        `    if (params.${f.name}From) qs.set("${f.name}From", params.${f.name}From);`,
-      );
-      filterSearchLines.push(
-        `    if (params.${f.name}To) qs.set("${f.name}To", params.${f.name}To);`,
-      );
-    }
-  }
-
   return `import { getRouteApi, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import type { ${singularPascal}Page, ${singularPascal}Record } from "@optimax-starter/api/${slug}";
+import type { ${singularPascal}Record } from "@optimax-starter/api/${slug}";
 import { ConfirmDialog } from "@/components/crud/ConfirmDialog";
 ${badgeImport}import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -1783,18 +1761,6 @@ export function ${pascal}DetailPage() {
     queryKey: ["${slug}", "detail", recordId],
     queryFn: () => request<${singularPascal}Record>(\`/${slug}/\${recordId}\`),
     enabled: Boolean(me.data) && canRead && recordId > 0,
-  });
-
-  const listQuery = useQuery({
-    queryKey: ["${slug}", params],
-    queryFn: () => {
-      const qs = new URLSearchParams();
-${filterSearchLines.join("\n")}
-      qs.set("page", String(params.page ?? 1));
-      qs.set("size", String(params.size ?? 20));
-      return request<${singularPascal}Page>(\`/${slug}?\${qs.toString()}\`);
-    },
-    enabled: Boolean(me.data) && canRead,
   });
 
   if (me.data && !canRead) {
@@ -1824,10 +1790,6 @@ ${filterSearchLines.join("\n")}
   }
 
   const record = detailQuery.data;
-  const items = listQuery.data?.items ?? [];
-  const currentIdx = items.findIndex((item) => item.id === recordId);
-  const prevItem = currentIdx > 0 ? items[currentIdx - 1] : null;
-  const nextItem = currentIdx >= 0 && currentIdx < items.length - 1 ? items[currentIdx + 1] : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -1838,47 +1800,6 @@ ${filterSearchLines.join("\n")}
             返回${label}
           </Link>
         </Button>
-        {currentIdx >= 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {currentIdx + 1} / {items.length}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!prevItem}
-              onClick={() =>
-                prevItem &&
-                void navigate({
-                  to: "/${slug}/$id",
-                  params: { id: String(prevItem.id) },
-                  search: params,
-                })
-              }
-            >
-              <ChevronLeft size={14} aria-hidden="true" />
-              上一条
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!nextItem}
-              onClick={() =>
-                nextItem &&
-                void navigate({
-                  to: "/${slug}/$id",
-                  params: { id: String(nextItem.id) },
-                  search: params,
-                })
-              }
-            >
-              下一条
-              <ChevronRight size={14} aria-hidden="true" />
-            </Button>
-          </div>
-        )}
       </div>
 
       {detailQuery.isPending ? (
@@ -1893,12 +1814,12 @@ ${filterSearchLines.join("\n")}
         <>
           <header className="page-header flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-              <span className="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs text-muted-foreground tabular-nums">
-                ${codePrefix}-{String(record.id).padStart(3, "0")}
-              </span>
               <h1 className="m-0 truncate text-xl font-semibold tracking-tight text-foreground">
                 {String(record.${primaryField.name} ?? "${label}详情")}
               </h1>
+              <span className="rounded-md border-[0.5px] border-border bg-muted/50 px-2 py-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+                ${codePrefix}-{String(record.id).padStart(3, "0")}
+              </span>
             </div>
             {canManage && (
               <div className="flex flex-wrap items-center gap-2">

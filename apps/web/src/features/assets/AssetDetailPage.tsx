@@ -6,8 +6,6 @@ import {
   ArrowUpRight,
   Building2,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Layers,
   Pencil,
@@ -46,7 +44,6 @@ import { AskAssistant } from "@/features/assistant/AssistantDrawer";
 import { hasPermission, useAccount } from "@/features/auth/session";
 import { parseAssetSearch } from "@/features/filters/search";
 import type { Filters } from "@/hooks/usePersistedFilters";
-import { cn } from "@/lib/utils";
 import { AssetFormDialog } from "./AssetFormDialog";
 import { AssetTopologyGraph } from "./AssetTopologyGraph";
 
@@ -155,7 +152,6 @@ export function AssetDetailPage() {
 
   const [tab, setTab] = useState<DetailTab>("peers");
   const [chartView, setChartView] = useState<BenchmarkView>("domain-owners");
-  const [graphExpanded, setGraphExpanded] = useState(false);
   const [pending, setPending] = useState<"edit" | "delete" | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
@@ -223,55 +219,6 @@ export function AssetDetailPage() {
           返回资产台账
         </Link>
       </Button>
-      {data?.neighbor && (data.neighbor.prev || data.neighbor.next || data.neighbor.position) && (
-        <div className="flex items-center gap-1.5">
-          {data.neighbor.position !== null && (
-            <span className="mr-1 text-xs text-muted-foreground tabular-nums">
-              队列第 {data.neighbor.position} / {data.neighbor.total} 项
-            </span>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!data.neighbor.prev}
-            aria-label={
-              data.neighbor.prev ? `上一条资产：${data.neighbor.prev.name}` : "已是第一条"
-            }
-            onClick={() => {
-              if (!data.neighbor.prev) return;
-              void navigate({
-                to: "/assets/$assetId",
-                params: { assetId: String(data.neighbor.prev.id) },
-                search: stableSearch,
-              });
-            }}
-          >
-            <ChevronLeft size={14} aria-hidden="true" />
-            上一条
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!data.neighbor.next}
-            aria-label={
-              data.neighbor.next ? `下一条资产：${data.neighbor.next.name}` : "已是最后一条"
-            }
-            onClick={() => {
-              if (!data.neighbor.next) return;
-              void navigate({
-                to: "/assets/$assetId",
-                params: { assetId: String(data.neighbor.next.id) },
-                search: stableSearch,
-              });
-            }}
-          >
-            下一条
-            <ChevronRight size={14} aria-hidden="true" />
-          </Button>
-        </div>
-      )}
     </div>
   );
 
@@ -350,8 +297,13 @@ export function AssetDetailPage() {
     key: item.name,
     label: item.name,
     value: item.total,
-    valueLabel: `${item.total} 项 (已登记 ${item.registered})`,
+    valueLabel: item.total.toLocaleString("zh-CN"),
     tone: item.name === asset.domain ? "brand" : "neutral",
+    selected: item.name === asset.domain,
+    segments: [
+      { key: "registered", label: "已登记", value: item.registered, tone: "brand" },
+      { key: "pending", label: "待复核", value: item.pending, tone: "warning" },
+    ],
   }));
 
   const peerFilterScope: Filters = filterValues(stableSearch);
@@ -362,12 +314,12 @@ export function AssetDetailPage() {
 
       <header className="page-header mb-0 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <span className="rounded-md border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground tabular-nums">
-            {formatCode(asset.id)}
-          </span>
           <h1 className="m-0 truncate text-xl font-semibold tracking-tight text-foreground">
             {asset.name}
           </h1>
+          <span className="rounded-md border-[0.5px] border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+            {formatCode(asset.id)}
+          </span>
           <Badge variant={asset.stage === "已登记" ? "brand" : "warning"}>{asset.stage}</Badge>
         </div>
 
@@ -462,11 +414,9 @@ export function AssetDetailPage() {
 
       {/* Layer 2: Interactive Topology Canvas + Metadata & Benchmarks */}
       <div className="cq-split-12-tight">
-        <div className={cn("min-w-0", graphExpanded ? "cq-span-12" : "cq-main-7")}>
+        <div className="cq-main-7 min-w-0">
           <AssetTopologyGraph
             asset={asset}
-            expanded={graphExpanded}
-            onToggleExpand={() => setGraphExpanded((v) => !v)}
             onSelectAsset={(targetId) =>
               void navigate({
                 to: "/assets/$assetId",
@@ -489,7 +439,7 @@ export function AssetDetailPage() {
           />
         </div>
 
-        <div className={graphExpanded ? "cq-side-stack-expanded" : "cq-side-stack"}>
+        <div className="cq-side-stack">
           <section className="flex flex-col gap-3.5 rounded-xl border-[0.5px] border-border bg-card p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2 border-b-[0.5px] border-border pb-2.5">
               <h2 className="m-0 text-[15px] leading-6 font-semibold text-foreground">
@@ -565,19 +515,17 @@ export function AssetDetailPage() {
           </section>
 
           <section className="flex flex-col gap-3 rounded-xl border-[0.5px] border-border bg-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="m-0 text-[15px] leading-6 font-semibold text-foreground">
-                结构对比与分布分析
-              </h2>
+            <div className="flex flex-wrap items-center gap-2">
               <SegmentedControl
                 label="对比分析视角"
+                size="sm"
                 value={chartView}
                 onValueChange={setChartView}
                 options={[
                   { value: "domain-owners", label: "本域团队构成" },
                   { value: "all-domains", label: "全库业务域" },
                 ]}
-                className="w-auto min-w-[184px]"
+                className="w-auto min-w-[180px]"
               />
             </div>
 
@@ -590,30 +538,22 @@ export function AssetDetailPage() {
                 className="border-0 bg-transparent p-0 sm:p-0"
               />
             ) : (
-              <div className="flex flex-col gap-2">
-                <p className="m-0 text-xs text-muted-foreground">
-                  点击任意业务域可在台账列表中筛选查看全部记录
-                </p>
-                <BarList
-                  items={domainBarItems}
-                  renderRow={(item, barContent) => (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void navigate({
-                          to: "/assets",
-                          search: parseAssetSearch({ domain: item.key }),
-                        })
-                      }
-                      className={cn(
-                        "flex w-full min-w-0 flex-1 rounded-md text-left transition-colors hover:bg-muted/60",
-                      )}
-                    >
-                      {barContent}
-                    </button>
-                  )}
-                />
-              </div>
+              <BarList
+                items={domainBarItems}
+                valueUnit="项"
+                actionHint="点击前往台账按业务域筛选"
+                getItemAriaLabel={(item) => `按业务域 ${item.label} 查看台账`}
+                onItemClick={(item, segmentKey) =>
+                  void navigate({
+                    to: "/assets",
+                    search: parseAssetSearch(
+                      segmentKey === "pending"
+                        ? { domain: item.key, stage: "待复核" }
+                        : { domain: item.key },
+                    ),
+                  })
+                }
+              />
             )}
           </section>
         </div>
