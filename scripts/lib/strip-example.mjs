@@ -25,6 +25,7 @@ export const EXAMPLE_PATHS = [
   "apps/web/src/features/assets/",
   // Optional: absent when --no-agent already removed apps/server/src/agent/.
   "apps/server/src/agent/example-assets-tools.ts",
+  "apps/server/src/agent/skills/assets/",
 ];
 
 export const MARKED_FILES = [

@@ -2304,6 +2304,31 @@ export const Route = createFileRoute("/${slug}")({
           rel: `apps/server/src/agent/${slug}-tools.ts`,
           content: buildAgentToolsContent(),
         },
+        {
+          rel: `apps/server/src/agent/skills/${slug}/SKILL.md`,
+          content: `---
+name: ${slug}
+version: 1.0.0
+scope: ${slug}
+description: ${label}专项检索与状态维护指引
+---
+
+# ${label}专项指引
+
+## 检索词
+
+- ${label}
+- ${codePrefix}-
+
+## 抽取规则
+
+核对${label}编码（\`${codePrefix}-xxx\`）与关键业务字段，仅依据工具实际返回的记录汇总或逐条说明。
+
+## 对话指引
+
+列出多条${label}记录或统计分布时优先使用紧凑表格，每条检索结果引用其返回的 \`[[E1]]\` 标记；发起写操作前先说明对象编码与变更前后值，并交由用户确认。
+`,
+        },
       ]
     : []),
   {

@@ -60,6 +60,7 @@
 | 非简单任务规划、交付、文档维护 | [WORKFLOW.md](./WORKFLOW.md) | 完成标准、实施步骤、收尾与文档归属 |
 | 页面、交互、前端状态或组件变更 | [FRONTEND.md](./FRONTEND.md) + [DESIGN.md](./DESIGN.md) | 前端实现与界面规范 |
 | 新增或调整前端交互、UI SDK、自定义 primitive、Agent 操作 | [starter-ui-sdk](./.agents/skills/starter-ui-sdk/SKILL.md) + [FRONTEND.md](./FRONTEND.md) + [DESIGN.md](./DESIGN.md) | 先选复用组件或 SDK，再接路由、URL、业务状态与 E2E；具体入口由技能按场景路由 |
+| 维护、热覆盖或回放验证智能助理分层 Skills | [agent-ops](./.agents/skills/agent-ops/SKILL.md) + [服务端 agent](./apps/server/src/agent/README.md) | 通用 `assistant` 与模块专项 `SKILL.md` 目录覆盖、快照版本固定及 `skill-replay` 对照验收 |
 | 页内标签、页面间导航或多页标签条 | [DESIGN.md 页内导航与标签](./DESIGN.md#页内导航与标签) + [FRONTEND.md 页内导航与标签行为](./FRONTEND.md#页内导航与标签行为) | 选用方式、样式、URL、权限、草稿与验收用例 |
 | UI、PPT、报表或视觉输出 | [DESIGN.md](./DESIGN.md) | 文案、Radix 配色、字号、对齐、视觉验收；生成图片使用 imagegen skill |
 | 后端、数据库、队列、Worker | [BACKEND.md](./BACKEND.md) | 分层、数据、任务、日志、健康检查 |

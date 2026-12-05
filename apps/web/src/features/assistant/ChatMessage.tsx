@@ -1,5 +1,9 @@
 // Message surfaces adapted from Beautiful Pi Web MessageView / MarkdownBody (4a308ed, MIT, see beautiful-pi/LICENSE).
-import { isPreliminaryToolPart, type ToolUIPart, type UIMessage } from "@optimax-starter/agent/react";
+import {
+  isPreliminaryToolPart,
+  type ToolUIPart,
+  type UIMessage,
+} from "@optimax-starter/agent/react";
 import {
   Tooltip,
   TooltipContent,
@@ -11,11 +15,6 @@ import { memo, type ReactNode, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { AgentCitation } from "./api";
-import { AgentLoadingState } from "./beautiful-pi/AgentLoadingState";
-import { CodeBlock } from "./beautiful-pi/CodeBlock";
-import { copyText } from "./beautiful-pi/clipboard";
-import { RichDataTable } from "./beautiful-pi/RichDataTable";
-import { CITATION_HREF_PREFIX, extractHastTable } from "./beautiful-pi/data-table";
 import {
   clipMarkdownQuote,
   ENTITY_HREF_PREFIX,
@@ -24,6 +23,11 @@ import {
   rewriteMarkdownEntityTokens,
   splitTextByEntityTokens,
 } from "./assistant-links-utils";
+import { AgentLoadingState } from "./beautiful-pi/AgentLoadingState";
+import { CodeBlock } from "./beautiful-pi/CodeBlock";
+import { copyText } from "./beautiful-pi/clipboard";
+import { CITATION_HREF_PREFIX, extractHastTable } from "./beautiful-pi/data-table";
+import { RichDataTable } from "./beautiful-pi/RichDataTable";
 import { CitationLink } from "./CitationLink";
 import { EntityRefChip } from "./EntityRefChip";
 import { type MessageMeta, messageCitations, messageText, readableAssistantText } from "./session";
@@ -332,7 +336,7 @@ export function StreamMessage({
               引用来源 {citations.length}
             </button>
           )}
-          <TooltipProvider delay={120}>
+          <TooltipProvider>
             <span className="pi-msg-actions">
               {text && <CopyAction text={text} />}
               {onRegenerate && (

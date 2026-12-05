@@ -65,7 +65,12 @@ tool({
 
 ## Skill
 
-`skills.ts` 按顺序查找 `<目录>/assistant/SKILL.md`：`STARTER_AGENT_SKILLS_DIR`，然后 `.local/skills`，然后内置的 `src/agent/skills`（生产镜像由 `Dockerfile.prod` 复制）。文件头含 `name`、`version`，正文按 `## 系统指引`、`## 收尾指引`、`## 重试指引` 分段；内容 SHA-256 写入审计。
+分层多 Skill 引擎位于 `@optimax-starter/agent/skills`（`packages/agent/src/skills.ts`），服务端通过 `apps/server/src/agent/skills.ts` 接入双层能力：
+
+- **通用层 + 业务专项层**：每次对话加载通用 `assistant` Skill，并按前端 `scope.kind` 自动叠加同名的模块专项 `<scope>/SKILL.md`（例如示例模块 `skills/assets/SKILL.md`，以及 `bun run gen:module` 自动生成的 `<slug>/SKILL.md`）。专项 Skill 可覆盖 `maxSteps`（`1..30`）、`## 收尾指引` 与 `## 重试指引`。
+- **目录优先级与实时热更新**：按 `STARTER_AGENT_SKILLS_DIR`、`.local/skills`、内置 `src/agent/skills`（生产镜像由 `Dockerfile.prod` 复制）顺序查找 `<目录>/<name>/SKILL.md`，拒绝符号链接与超过 `64 KiB` 的文件；基于 `(path, mtimeMs, size)` 自动失效缓存，修改覆盖文件后下一次请求立即生效。
+- **审计与快照固定**：`agent.chat` 审计记录通用与命中的专项 Skill 的版本、`source` 与 SHA-256（不记录正文）；后台任务可调用 `pinWorkspaceSkills` 将生效版本固定到运行快照并通过 `resolvePinnedSkill` 读取。
+- **离线校验与在线对照回放**：通过 `bun --cwd apps/server src/agent/skill-replay.ts --skill <name>` 对比内置基线与覆盖草稿的结构、检索词及段落差异（可选 `--live --prompt` 跑通已配置网关的对照回答），运维指引见 `.agents/skills/agent-ops/SKILL.md`。
 
 ## 为新业务模块添加工具
 

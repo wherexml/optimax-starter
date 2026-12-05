@@ -1,98 +1,110 @@
-import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
+import {
+  type AgentSkill,
+  createSkillRegistry,
+  diffSkills,
+  type PinnedSkillSet,
+  parseSkill,
+  resolvePinnedSkill,
+  SKILL_NAME_RE,
+} from "@optimax-starter/agent";
 
-export type AgentSkill = {
-  name: string;
-  version: string;
-  sha256: string;
-  /** `## 系统指引`: appended to the system prompt. */
-  system: string;
-  /** `## 收尾指引`: forced conclusion step (round limit, repeated results, time budget). */
-  conclusion: string;
-  /** `## 重试指引`: tool-free conclusion retry after malformed output. */
-  retry: string;
-};
+export type { AgentSkill, PinnedSkillSet, SkillDiff } from "@optimax-starter/agent";
+export { diffSkills, parseSkill, resolvePinnedSkill };
 
-const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const MAX_SKILL_BYTES = 64 * 1024;
-const CACHE_TTL_MS = 30_000;
-const cache = new Map<string, { expiresAt: number; skill: AgentSkill }>();
-
-/** Search order: explicit env dir, project-local override, bundled skills (dev and prod layouts). */
-export function skillRoots(): string[] {
+export function bundledSkillDirs(): string[] {
   const here = import.meta.dirname ?? process.cwd();
-  const roots = [
-    process.env.STARTER_AGENT_SKILLS_DIR?.trim(),
-    path.resolve(".local/skills"),
+  const dirs = [
     path.join(here, "skills"),
     path.join(here, "agent", "skills"),
     // Bundled build (apps/server/dist) -> apps/server/src/agent/skills.
     path.join(here, "..", "src", "agent", "skills"),
     path.resolve("apps/server/src/agent/skills"),
     path.resolve("src/agent/skills"),
-  ].filter((root): root is string => !!root);
-  return [...new Set(roots)];
+  ];
+  return [...new Set(dirs.map((d) => path.resolve(d)))];
 }
 
-function parseFrontmatter(raw: string) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw);
-  const fields: Record<string, string> = {};
-  if (!match) return { fields, body: raw };
-  for (const line of (match[1] ?? "").split(/\r?\n/)) {
-    const field = /^([A-Za-z][\w-]*)\s*:\s*(.*)$/.exec(line);
-    if (field?.[1]) fields[field[1]] = (field[2] ?? "").trim().replace(/^["']|["']$/g, "");
-  }
-  return { fields, body: raw.slice(match[0].length) };
+export function skillRoots(): string[] {
+  const roots = [
+    process.env.STARTER_AGENT_SKILLS_DIR?.trim(),
+    path.resolve(".local/skills"),
+    ...bundledSkillDirs(),
+  ].filter((root): root is string => Boolean(root));
+  return [...new Set(roots.map((r) => path.resolve(r)))];
 }
 
-function parseSections(body: string) {
-  const sections = new Map<string, string>();
-  let current: string | null = null;
-  let lines: string[] = [];
-  const flush = () => {
-    if (current) sections.set(current, lines.join("\n").trim());
-  };
-  for (const line of body.split(/\r?\n/)) {
-    const heading = /^##\s+(.+?)\s*$/.exec(line);
-    if (heading?.[1]) {
-      flush();
-      current = heading[1];
-      lines = [];
-    } else if (current) lines.push(line);
-  }
-  flush();
-  return sections;
+const serverRegistry = createSkillRegistry({
+  envDir: () => process.env.STARTER_AGENT_SKILLS_DIR?.trim(),
+  localDir: path.resolve(".local/skills"),
+  bundledDirs: bundledSkillDirs(),
+});
+
+export async function loadSkill(name: string, explicitPath?: string): Promise<AgentSkill> {
+  return serverRegistry.load(name, explicitPath);
 }
 
-export function parseSkill(raw: string, fallbackName: string): AgentSkill {
-  const { fields, body } = parseFrontmatter(raw);
-  const sections = parseSections(body);
-  return {
-    name: fields.name || fallbackName,
-    version: fields.version || "0.0.0",
-    sha256: createHash("sha256").update(raw).digest("hex"),
-    system: sections.get("系统指引") ?? "",
-    conclusion: sections.get("收尾指引") ?? "",
-    retry: sections.get("重试指引") ?? "",
-  };
-}
-
-export async function loadSkill(name: string): Promise<AgentSkill> {
-  if (!SKILL_NAME.test(name)) throw new Error("Invalid skill name");
-  const hit = cache.get(name);
-  if (hit && hit.expiresAt > Date.now()) return hit.skill;
-  for (const root of skillRoots()) {
-    let raw: string;
-    try {
-      raw = await readFile(path.join(root, name, "SKILL.md"), "utf8");
-    } catch {
-      continue;
+export async function loadBundledSkill(name: string): Promise<AgentSkill> {
+  for (const dir of bundledSkillDirs()) {
+    const candidate = path.join(dir, name, "SKILL.md");
+    if (existsSync(candidate)) {
+      return serverRegistry.load(name, candidate);
     }
-    if (Buffer.byteLength(raw) > MAX_SKILL_BYTES) throw new Error("Skill file too large");
-    const skill = parseSkill(raw, name);
-    cache.set(name, { expiresAt: Date.now() + CACHE_TTL_MS, skill });
-    return skill;
   }
-  throw new Error(`Skill not found: ${name}`);
+  throw new Error(`Bundled skill not found: ${name}`);
+}
+
+export async function tryLoadScopeSkill(scopeKind?: string): Promise<AgentSkill | null> {
+  const trimmed = scopeKind?.trim();
+  if (!trimmed || trimmed === "assistant" || !SKILL_NAME_RE.test(trimmed)) {
+    return null;
+  }
+  return serverRegistry.tryLoad(trimmed);
+}
+
+export async function pinWorkspaceSkills(names: readonly string[]): Promise<PinnedSkillSet> {
+  return serverRegistry.pin(names);
+}
+
+export function clearSkillCache(): void {
+  serverRegistry.clearCache();
+}
+
+export function composeSkillInstructions(
+  baseRules: string,
+  general: AgentSkill,
+  scoped?: AgentSkill | null,
+  systemContext?: string,
+): string {
+  const parts: string[] = [baseRules, general.system, general.extraction, general.chat];
+
+  if (scoped) {
+    const scopedBlocks = [scoped.system, scoped.extraction, scoped.chat].filter(Boolean);
+    if (scopedBlocks.length > 0) {
+      parts.push(`## 模块专项指引（${scoped.name}）\n\n${scopedBlocks.join("\n\n")}`);
+    }
+  }
+
+  if (systemContext) {
+    parts.push(systemContext);
+  }
+
+  return parts.filter(Boolean).join("\n\n");
+}
+
+export function resolveSkillChatOptions(
+  general: AgentSkill,
+  scoped?: AgentSkill | null,
+  defaultMaxSteps = 10,
+): {
+  maxSteps: number;
+  conclusionInstructions?: string;
+  retryInstructions?: string;
+} {
+  return {
+    maxSteps: scoped?.maxSteps ?? general.maxSteps ?? defaultMaxSteps,
+    conclusionInstructions: scoped?.conclusion || general.conclusion || undefined,
+    retryInstructions: scoped?.retry || general.retry || undefined,
+  };
 }

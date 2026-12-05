@@ -14,6 +14,7 @@ export const AGENT_PATHS = [
   "packages/api/src/agent.ts",
   "apps/server/src/agent/",
   "apps/web/src/features/assistant/",
+  ".agents/skills/agent-ops/",
 ];
 
 /** Must exist and contain at least one agent block. */

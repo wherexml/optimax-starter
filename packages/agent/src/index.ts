@@ -1,4 +1,5 @@
 export * from "@optimax-starter/agent/chat";
+export { runTextPrompt } from "@optimax-starter/agent/chat";
 export {
   normalizeText,
   quoteMatchesSource,
@@ -29,6 +30,24 @@ export {
   readAiSecretFile,
 } from "@optimax-starter/agent/models/config";
 export { redact } from "@optimax-starter/agent/redact";
+export type {
+  AgentSkill,
+  PinnedSkill,
+  PinnedSkillSet,
+  SkillDiff,
+  SkillRegistry,
+  SkillRegistryOptions,
+  SkillSectionChange,
+  SkillSource,
+} from "@optimax-starter/agent/skills";
+export {
+  createSkillRegistry,
+  diffSkills,
+  MAX_SKILL_BYTES,
+  parseSkill,
+  resolvePinnedSkill,
+  SKILL_NAME_RE,
+} from "@optimax-starter/agent/skills";
 export type { StructuredResult } from "@optimax-starter/agent/structured/generate";
 export { generateStructured } from "@optimax-starter/agent/structured/generate";
 export type { ToolSet, UIMessage, UIMessageChunk } from "ai";

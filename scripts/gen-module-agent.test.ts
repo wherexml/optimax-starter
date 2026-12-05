@@ -86,6 +86,11 @@ describe.skipIf(!AGENT_PRESENT)("gen-module agent integration", () => {
 
     const toolsFile = path.join(sandbox, "apps/server/src/agent/vendors-tools.ts");
     expect(existsSync(toolsFile)).toBe(true);
+    const skillFile = path.join(sandbox, "apps/server/src/agent/skills/vendors/SKILL.md");
+    expect(existsSync(skillFile)).toBe(true);
+    const skillText = readFileSync(skillFile, "utf-8");
+    expect(skillText).toContain("name: vendors");
+    expect(skillText).toContain("VND-");
     const toolsText = readFileSync(toolsFile, "utf-8");
     expect(toolsText).toContain("search_vendors");
     expect(toolsText).toContain("summarize_vendors");
@@ -129,6 +134,7 @@ describe.skipIf(!AGENT_PRESENT)("gen-module agent integration", () => {
     // Must still strip cleanly if the project later runs --no-agent
     expect(() => stripAgent({ root: sandbox, log: () => {} })).not.toThrow();
     expect(existsSync(toolsFile)).toBe(false);
+    expect(existsSync(skillFile)).toBe(false);
   });
 
   it("skips agent tools silently when agent directory was stripped", () => {

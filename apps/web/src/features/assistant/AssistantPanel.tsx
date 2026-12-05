@@ -1,12 +1,13 @@
 // Assistant workbench inside the right-hand drawer. Layout adapted from Beautiful Pi Web ChatWindow / AppShell (4a308ed, MIT, see beautiful-pi/LICENSE).
-import { Link } from "@tanstack/react-router";
-import { Files, History as HistoryIcon, Maximize2, Minimize2, Plus, X } from "lucide-react";
+
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@optimax-starter/ui/components/tooltip";
+import { Link } from "@tanstack/react-router";
+import { Files, History as HistoryIcon, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { APP_CONFIG } from "@/config/app-config";
 import type { Account } from "@/console-client";
@@ -109,7 +110,7 @@ function Unavailable({
             <AssistantBrandMark size={20} className="pi-panel-mark" />
             <h1>智能助理</h1>
           </div>
-          <TooltipProvider delay={120}>
+          <TooltipProvider>
             <div className="pi-header-actions">
               <ExpandButton wide={wide} onExpand={onExpand} />
               <CloseButton onClose={onClose} />
@@ -308,7 +309,7 @@ function Workbench({
       )}
       <section className="pi-chat" aria-label="智能助理">
         <header className="pi-chat-header">
-          <TooltipProvider delay={120}>
+          <TooltipProvider>
             <TipIcon
               label="历史对话"
               className="pi-icon"
@@ -324,7 +325,12 @@ function Workbench({
             </div>
             <div className="pi-header-actions">
               {!rail && (
-                <TipIcon label="新对话" className="pi-icon" disabled={busy} onClick={() => create()}>
+                <TipIcon
+                  label="新对话"
+                  className="pi-icon"
+                  disabled={busy}
+                  onClick={() => create()}
+                >
                   <Plus size={17} />
                 </TipIcon>
               )}

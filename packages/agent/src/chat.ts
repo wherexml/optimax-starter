@@ -307,6 +307,35 @@ export async function probeAgent(gateway: AgentGateway, actor: string, signal?: 
   return { ok: true, latencyMs: Date.now() - start };
 }
 
+export async function runTextPrompt({
+  gateway,
+  system,
+  prompt,
+  actor,
+  signal,
+}: {
+  gateway: AgentGateway;
+  system: string;
+  prompt: string;
+  actor: string;
+  signal?: AbortSignal;
+}): Promise<{ text: string; finishReason: string; latencyMs: number }> {
+  const start = Date.now();
+  const request = gateway.request(actor, signal);
+  const result = await generateText({
+    model: request.model,
+    system,
+    prompt,
+    maxRetries: 0,
+    abortSignal: request.signal,
+  });
+  return {
+    text: result.text.trim(),
+    finishReason: result.finishReason,
+    latencyMs: Date.now() - start,
+  };
+}
+
 /** A streaming answer must carry the value returned by the read-only tool. */
 export async function probeToolChat(gateway: AgentGateway, actor: string, signal?: AbortSignal) {
   const request = gateway.request(actor, signal);

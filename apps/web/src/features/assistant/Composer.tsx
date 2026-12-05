@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "@optimax-starter/ui/components/tooltip";
 import {
+  createTriggerMenuController,
   type TriggerDefinition,
   TriggerMenu,
   TriggerMenuContent,
@@ -14,7 +15,6 @@ import {
   TriggerMenuInput,
   TriggerMenuItem,
   TriggerMenuList,
-  createTriggerMenuController,
 } from "@ui-sdk/react/trigger-menu";
 import {
   ArrowUp,
@@ -427,7 +427,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             }}
           />
           <div className="pi-composer-toolbar">
-            <TooltipProvider delay={180}>
+            <TooltipProvider>
               <div className="pi-toolbar-left">
                 <ComposerAction label="快捷指令" hint="查看快捷指令" onClick={openCommands}>
                   <SkillCommandIcon size={16} />

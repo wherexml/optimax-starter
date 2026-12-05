@@ -5,10 +5,15 @@
  */
 :root {
   --starter-assistant-width: min(var(--starter-assistant-preferred, 440px), 100vw);
-  --starter-sidebar-offset: var(--sidebar-expanded-width, 208px);
+  --starter-sidebar-offset: var(--sidebar-expanded-width, 176px);
+}
+@media (max-width: 1440px) and (min-width: 721px) {
+  :root {
+    --starter-sidebar-offset: min(var(--sidebar-expanded-width, 176px), 192px);
+  }
 }
 :root:has(.workspace.compact) {
-  --starter-sidebar-offset: 64px;
+  --starter-sidebar-offset: 56px;
 }
 
 /* ---- Triggers ---------------------------------------------------------- */
@@ -91,7 +96,7 @@
     padding-right: var(--starter-assistant-width);
   }
   .starter-assistant-panel[data-wide] {
-    inset: 0 0 0 var(--starter-sidebar-offset, 208px);
+    inset: 0 0 0 var(--starter-sidebar-offset, 176px);
     width: auto;
     border-left: 0;
     box-shadow: none;

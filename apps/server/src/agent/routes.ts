@@ -1,6 +1,4 @@
-import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
-import { z } from "zod";
+import { type ChatCompletion, createChatHandler, type UIMessage } from "@optimax-starter/agent";
 import {
   AGENT_MAX_MESSAGES,
   AGENT_MAX_TEXT_CHARS,
@@ -10,19 +8,23 @@ import {
   agentModelInputSchema,
   agentScopeSchema,
 } from "@optimax-starter/api";
-import { type ChatCompletion, type UIMessage, createChatHandler } from "@optimax-starter/agent";
-import { db } from "../services";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
 import { auditResource } from "../core/audit";
 import {
   type Env,
-  Refusal,
   errorJson,
   guarded,
   jsonBody,
+  Refusal,
   refusalJson,
   requirePermission,
 } from "../core/guards";
+import { db } from "../services";
 import { approvalTransform, verifyApproval } from "./approval";
+// @starter:example-assets-start
+import { exampleAssetWriteTools } from "./example-assets-tools";
 import {
   agentStatus,
   clearModelSettings,
@@ -33,9 +35,13 @@ import {
   saveModelSettings,
 } from "./model-settings";
 import { buildAgentTools } from "./registry";
-import { loadSkill } from "./skills";
-// @starter:example-assets-start
-import { exampleAssetWriteTools } from "./example-assets-tools";
+import {
+  composeSkillInstructions,
+  loadSkill,
+  resolveSkillChatOptions,
+  tryLoadScopeSkill,
+} from "./skills";
+
 // @starter:example-assets-end
 // @starter:agent-write-tool-imports
 
@@ -193,7 +199,11 @@ export const agentRoutes = new Hono<Env>()
         );
       }
 
-      const skill = await loadSkill("assistant");
+      const [skill, scopeSkill] = await Promise.all([
+        loadSkill("assistant"),
+        tryLoadScopeSkill(scope?.kind),
+      ]);
+      const chatOptions = resolveSkillChatOptions(skill, scopeSkill, MAX_STEPS);
       const citations: AgentCitation[] = [];
       const { tools, systemContext } = await buildAgentTools({
         actor,
@@ -219,6 +229,17 @@ export const agentRoutes = new Hono<Env>()
                 finishReason: event.finishReason,
                 skillVersion: skill.version,
                 skillSha256: skill.sha256,
+                skillSource: skill.source,
+                ...(scopeSkill
+                  ? {
+                      scopeSkill: {
+                        name: scopeSkill.name,
+                        version: scopeSkill.version,
+                        sha256: scopeSkill.sha256,
+                        source: scopeSkill.source,
+                      },
+                    }
+                  : {}),
                 elapsedMs: Date.now() - startedAt,
               },
               actor.actorSource,
@@ -231,12 +252,12 @@ export const agentRoutes = new Hono<Env>()
       return await createChatHandler({
         gateway,
         tools,
-        maxSteps: MAX_STEPS,
-        system: [BASE_RULES, skill.system, systemContext].filter(Boolean).join("\n\n"),
+        maxSteps: chatOptions.maxSteps,
+        system: composeSkillInstructions(BASE_RULES, skill, scopeSkill, systemContext),
         // Shared with tool executions, so finish metadata also carries citations found this turn.
         metadata: { citations, model: gateway.modelLabel },
-        conclusionInstructions: skill.conclusion || undefined,
-        retryInstructions: skill.retry || undefined,
+        conclusionInstructions: chatOptions.conclusionInstructions,
+        retryInstructions: chatOptions.retryInstructions,
         transformChunk: approvalTransform(binding),
         onFinish,
       })({ messages, actor: String(actor.id), signal: c.req.raw.signal });
