@@ -26,6 +26,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "@/components/ui/toast";
+import { APP_CONFIG } from "@/config/app-config";
 import {
   api,
   unwrapRpc,
@@ -82,8 +83,9 @@ export function SettingsPage() {
   const [profileDirty, setProfileDirty] = useState(false);
   const [passwordDirty, setPasswordDirty] = useState(false);
   const leaving = useRef(false);
+  const passwordDisabled = Boolean(me.data?.passwordLoginDisabled);
   const guard = useUnsavedGuard(
-    () => !leaving.current && (profileDirty || passwordDirty),
+    () => !leaving.current && (profileDirty || (!passwordDisabled && passwordDirty)),
   );
   if (!me.data) return null;
   return (
@@ -91,16 +93,18 @@ export function SettingsPage() {
       <PageHeader title="个人设置" />
       <div className="settings-grid">
         <ProfileCard account={me.data} onDirty={setProfileDirty} />
-        <SecurityCard
-          username={me.data.username}
-          onDirty={setPasswordDirty}
-          onChanged={() => {
-            leaving.current = true;
-          }}
-        />
+        {!passwordDisabled && (
+          <SecurityCard
+            username={me.data.username}
+            onDirty={setPasswordDirty}
+            onChanged={() => {
+              leaving.current = true;
+            }}
+          />
+        )}
         <AppearanceCard />
         <SessionsCard accountId={me.data.id} />
-        <ApiTokensCard account={me.data} />
+        {APP_CONFIG.enableApiTokens && <ApiTokensCard account={me.data} />}
       </div>
       {guard.blocked && (
         <FormDialog

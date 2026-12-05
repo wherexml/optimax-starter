@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AtSign, Building2, Mail, User } from "lucide-react";
@@ -42,12 +42,15 @@ type CredentialMode = "password" | "invite";
 export function CreateAccountDialog({
   close,
   trigger,
+  ssoOnlyMode: ssoOnlyProp,
 }: {
   close: (created?: CreatedAccount) => void;
   trigger: HTMLButtonElement | null;
+  ssoOnlyMode?: boolean;
 }) {
   const me = useAccount();
   const isSuperAdmin = me.data?.role === "super_admin";
+  const ssoOnlyMode = ssoOnlyProp ?? Boolean(me.data?.passwordLoginDisabled);
   const form = useForm<AccountCreateInput>({
     resolver: zodResolver(accountCreateSchema),
     defaultValues: {
@@ -58,8 +61,13 @@ export function CreateAccountDialog({
       email: "",
       company: "",
       inviteOnly: false,
+      ssoOnly: ssoOnlyMode,
     },
   });
+  useEffect(() => {
+    form.setValue("ssoOnly", ssoOnlyMode);
+    if (ssoOnlyMode) form.clearErrors("password");
+  }, [ssoOnlyMode, form]);
   const { isDirty } = form.formState;
   const [confirming, setConfirming] = useState(false);
   const [mode, setMode] = useState<CredentialMode>("password");
@@ -76,9 +84,11 @@ export function CreateAccountDialog({
       request<CreatedAccount>(
         "/accounts",
         "POST",
-        mode === "invite"
-          ? { ...values, password: undefined, inviteOnly: true }
-          : { ...values, inviteOnly: undefined },
+        ssoOnlyMode
+          ? { ...values, password: undefined, inviteOnly: undefined, ssoOnly: true }
+          : mode === "invite"
+            ? { ...values, password: undefined, inviteOnly: true, ssoOnly: undefined }
+            : { ...values, inviteOnly: undefined, ssoOnly: undefined },
       ),
     onSuccess: async (created) => {
       await cache.invalidateQueries({ queryKey: ["accounts"] });
@@ -103,9 +113,11 @@ export function CreateAccountDialog({
       loading={add.isPending}
       formId="create-account"
       footerStart={
-        mode === "invite"
-          ? "带 * 项为必填，账户在激活前保持停用"
-          : "带 * 项为必填，初始密码至少 10 位"
+        ssoOnlyMode
+          ? "带 * 项为必填，创建后通过企业单点登录接入，无需设置密码"
+          : mode === "invite"
+            ? "带 * 项为必填，账户在激活前保持停用"
+            : "带 * 项为必填，初始密码至少 10 位"
       }
       unsaved={
         confirming
@@ -224,58 +236,60 @@ export function CreateAccountDialog({
             />
           </FormSection>
 
-          <FormSection title="凭证与角色">
-            <FieldLayout>
-              <Label>初始凭证方式</Label>
-              <div
-                role="radiogroup"
-                aria-label="初始凭证方式"
-                className="flex flex-col gap-2"
-              >
-                {(
-                  [
-                    ["password", "设置初始密码", "管理员设置密码并线下告知"],
-                    ["invite", "生成一次性激活链接", "72 小时有效，由本人设置密码"],
-                  ] as const
-                ).map(([value, label, hint]) => {
-                  const selected = mode === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => {
-                        setMode(value);
-                        form.setValue("inviteOnly", value === "invite");
-                        form.clearErrors("password");
-                      }}
-                      className={
-                        "flex items-start gap-3 rounded-lg border-[0.5px] px-3.5 py-2.5 text-left text-sm transition-[border-color,background-color,box-shadow] duration-150 " +
-                        (selected
-                          ? "border-primary bg-accent/55 text-foreground [box-shadow:inset_0_0_0_0.5px_var(--primary)]"
-                          : "border-input bg-card text-muted-foreground [box-shadow:var(--control-shadow)] hover:border-[var(--control-hover-border)] hover:bg-[var(--surface-subtle)]")
-                      }
-                    >
-                      <span
-                        aria-hidden="true"
+          <FormSection title={ssoOnlyMode ? "角色与访问" : "凭证与角色"}>
+            {!ssoOnlyMode && (
+              <FieldLayout>
+                <Label>初始凭证方式</Label>
+                <div
+                  role="radiogroup"
+                  aria-label="初始凭证方式"
+                  className="flex flex-col gap-2"
+                >
+                  {(
+                    [
+                      ["password", "设置初始密码", "管理员设置密码并线下告知"],
+                      ["invite", "生成一次性激活链接", "72 小时有效，由本人设置密码"],
+                    ] as const
+                  ).map(([value, label, hint]) => {
+                    const selected = mode === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setMode(value);
+                          form.setValue("inviteOnly", value === "invite");
+                          form.clearErrors("password");
+                        }}
                         className={
-                          "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors " +
-                          (selected ? "border-primary bg-primary" : "border-[var(--control-hover-border)] bg-card")
+                          "flex items-start gap-3 rounded-lg border-[0.5px] px-3.5 py-2.5 text-left text-sm transition-[border-color,background-color,box-shadow] duration-150 " +
+                          (selected
+                            ? "border-primary bg-accent/55 text-foreground [box-shadow:inset_0_0_0_0.5px_var(--primary)]"
+                            : "border-input bg-card text-muted-foreground [box-shadow:var(--control-shadow)] hover:border-[var(--control-hover-border)] hover:bg-[var(--surface-subtle)]")
                         }
                       >
-                        {selected && <span className="size-1.5 rounded-full bg-white" />}
-                      </span>
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="font-medium leading-5 text-foreground">{label}</span>
-                        <span className="text-xs leading-[18px] text-muted-foreground">{hint}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </FieldLayout>
-            {mode === "password" && (
+                        <span
+                          aria-hidden="true"
+                          className={
+                            "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors " +
+                            (selected ? "border-primary bg-primary" : "border-[var(--control-hover-border)] bg-card")
+                          }
+                        >
+                          {selected && <span className="size-1.5 rounded-full bg-white" />}
+                        </span>
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="font-medium leading-5 text-foreground">{label}</span>
+                          <span className="text-xs leading-[18px] text-muted-foreground">{hint}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </FieldLayout>
+            )}
+            {!ssoOnlyMode && mode === "password" && (
             <FormField
               control={form.control}
               name="password"

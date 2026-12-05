@@ -90,6 +90,7 @@ export function LoginPage() {
     }
   }, []);
   const [providers, setProviders] = useState<AuthProviderInfo[]>([]);
+  const [providersReady, setProvidersReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
     // Non-blocking SSO discovery: any failure leaves password login as the only option.
@@ -110,7 +111,10 @@ export function LoginPage() {
           ),
         );
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setProvidersReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -177,9 +181,10 @@ export function LoginPage() {
                 data-login-intro
                 className="mt-4 text-sm leading-7 text-white/85 sm:text-base sm:leading-8"
               >
-                {APP_CONFIG.loginTitle}{" "}
-                为企业应用提供可直接运行的管理底座，整合账户权限、资产台账、操作日志与个人设置，让团队把时间投入真正的业务。统一的界面组件、工程规范和本地运行方式，帮助开发者快速启动新项目；可选的自然语言筛选试点将
-                AI 接入实际操作，在保留清晰权限边界与可核对结果的同时，逐步扩展业务能力。
+                {APP_CONFIG.loginTagline ||
+                  (APP_CONFIG.loginTitle === "Optimax Starter"
+                    ? `${APP_CONFIG.loginTitle} 为企业应用提供可直接运行的管理底座，整合账户权限、资产台账、操作日志与个人设置，让团队把时间投入真正的业务。统一的界面组件、工程规范和本地运行方式，帮助开发者快速启动新项目；可选的自然语言筛选试点将 AI 接入实际操作，在保留清晰权限边界与可核对结果的同时，逐步扩展业务能力。`
+                    : `${APP_CONFIG.loginTitle} 面向企业团队提供集中化控制台管理，覆盖角色权限控制、核心资源运维、系统配置与完整操作审计，保障业务流程可追踪、可复核。`)}
               </p>
             </div>
           </div>
@@ -191,7 +196,9 @@ export function LoginPage() {
             className="border-white/18 w-full max-w-[420px] rounded-lg border bg-white/[0.96] p-6 sm:p-8 text-neutral-950 shadow-2xl shadow-black/35 backdrop-blur-xl"
           >
             <div>
-              <h2 className="text-2xl font-bold tracking-normal text-neutral-950">登录</h2>
+              <h2 className="text-2xl font-bold tracking-normal text-neutral-950">
+                {providersReady && passwordDisabled ? "企业单点登录" : "登录"}
+              </h2>
             </div>
 
             {notice && (
@@ -223,7 +230,18 @@ export function LoginPage() {
               </div>
             )}
 
-            {!passwordDisabled && (
+            {!providersReady && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mt-6 flex items-center gap-2 text-sm text-neutral-500"
+              >
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>正在加载登录方式…</span>
+              </div>
+            )}
+
+            {providersReady && !passwordDisabled && (
               <form
                 method="post"
                 action="/console/login"

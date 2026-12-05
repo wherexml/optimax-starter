@@ -67,8 +67,8 @@ services:
 
 1. 重启后端服务 / `docker compose up -d api` 使新环境生效。
 2. 验证发现接口：`curl -fsS http://127.0.0.1:<WEB_PORT>/console/auth/providers` 返回含 `"id":"feishu","icon":"feishu","label":"使用飞书登录"`（纯飞书模式额外带 `"passwordLoginDisabled":true`）。
-3. 浏览器打开 `/login`，确认飞书按钮左侧正常渲染飞书官方三色矢量 Logo（纯飞书模式不展示用户名密码框，且 `POST /console/login` 返回 `403 AUTH_PASSWORD_DISABLED`）。
-4. 使用企业内已授权账号完成真实飞书授权跳转、回调与退出登录，并在 `/audit` 确认 `auth.sso_login` 记录；确认其他租户账号被拒绝并跳转 `?sso_error=tenant_forbidden`。
+3. 浏览器打开 `/login`，确认飞书按钮左侧正常渲染飞书官方三色矢量 Logo（纯飞书模式不闪烁且不展示用户名密码框，`POST /console/login` 返回 `403 AUTH_PASSWORD_DISABLED`；登录后 `/settings` 自动隐藏改密卡片，`/accounts` 隐藏重置密码与激活链接并默认使用免密 `ssoOnly` 建号）。
+4. 使用企业内已授权账号完成真实飞书授权跳转、回调与退出登录，并在 `/audit` 确认 `auth.sso_login` 记录；若采用保守模式（未开 `--auto-provision`）且成员首次登录被拒（`unmatched`），可直接在 `/audit` 失败记录复制其应用级 `open_id`，在 `/accounts` 详情抽屉点击「飞书绑定」完成免 SQL 关联；确认其他租户账号被拒绝并跳转 `?sso_error=tenant_forbidden`。
 
 ## 5. 一键关闭并回退默认状态
 

@@ -724,6 +724,8 @@ export const authRoutes = new Hono<Env>()
 
       let outcome: SsoOutcome;
       let fallbackActorUsername = "unknown";
+      let fallbackActorName = "未知账户";
+      let failedOpenId: string | undefined;
 
       if (target.kind === "oidc") {
         const discovery = await getDiscovery(target.config);
@@ -763,18 +765,21 @@ export const authRoutes = new Hono<Env>()
         );
       } else {
         const identity = await verifyFeishuCode(target.config, code, row.codeVerifier);
-        fallbackActorUsername = (identity.email ?? identity.name).slice(0, 80) || "unknown";
+        fallbackActorUsername = (identity.email ?? identity.openId).slice(0, 80) || "unknown";
+        fallbackActorName = identity.name.slice(0, 80) || "未知账户";
+        failedOpenId = identity.openId.slice(0, 128);
         outcome = await resolveFeishuAccount(c, target.config, identity, ip);
       }
 
       if (!outcome.ok) {
         const actor = outcome.account
           ? { id: null, username: outcome.account.username, name: outcome.account.name }
-          : { id: null, username: fallbackActorUsername, name: "未知账户" };
+          : { id: null, username: fallbackActorUsername, name: fallbackActorName };
         await audit(db, "auth.sso_failed", actor, outcome.account ?? null, {
           provider: target.providerId,
           ip,
           reason: outcome.reason,
+          ...(failedOpenId ? { openId: failedOpenId } : {}),
         }).catch(() => undefined);
         return fail(outcome.code);
       }
@@ -812,6 +817,7 @@ export const authRoutes = new Hono<Env>()
       permissions,
       authType: actor.authType,
       actorSource: actor.actorSource,
+      passwordLoginDisabled: !isPasswordLoginEnabled(),
     });
   })
   .patch("/me", jsonBody(profileInputSchema, "请检查显示名称、邮箱和公司"), async (c) => {
@@ -852,8 +858,16 @@ export const authRoutes = new Hono<Env>()
       return after!;
     });
     if (!row) return errorJson(c, 404, "账户不存在");
-    const permissions = await getEffectivePermissions(row.role);
-    return c.json({ ...row, permissions });
+    const actor = c.get("actor");
+    const permissions =
+      actor.authType === "bearer" ? actor.permissions : await getEffectivePermissions(row.role);
+    return c.json({
+      ...row,
+      permissions,
+      authType: actor.authType,
+      actorSource: actor.actorSource,
+      passwordLoginDisabled: !isPasswordLoginEnabled(),
+    });
   })
   .get("/me/sessions", requireCookieSession, async (c) => {
     const id = c.get("actor").id;

@@ -17,6 +17,8 @@ export const AUDIT_ACTIONS = [
   "account.invite_create",
   "account.invite_accept",
   "account.invite_revoke",
+  "account.feishu_bind",
+  "account.feishu_unbind",
   "auth.login",
   "auth.login_failed",
   "auth.logout",
@@ -62,6 +64,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "account.invite_create": "生成激活链接",
   "account.invite_accept": "激活账户",
   "account.invite_revoke": "撤销激活链接",
+  "account.feishu_bind": "绑定飞书身份",
+  "account.feishu_unbind": "解绑飞书身份",
   "auth.login": "登录成功",
   "auth.login_failed": "登录失败",
   "auth.logout": "退出登录",
@@ -106,6 +110,10 @@ export interface Account {
   email?: string | null;
   company?: string | null;
   permissions?: string[];
+  /** Bound Feishu app-scoped open_id (null when unbound; omitted on single-row mutations). */
+  feishuOpenId?: string | null;
+  /** True when password login is disabled and SSO is the sole sign-in method (returned on /me). */
+  passwordLoginDisabled?: boolean;
 }
 
 export interface Asset {
@@ -167,6 +175,8 @@ export type AuditDetail = {
   reason?: string;
   /** SSO provider id (never secrets or upstream error text). */
   provider?: string;
+  /** Non-secret app-scoped Feishu open_id (for unmatched SSO diagnostics & identity binding). */
+  openId?: string;
   /** ISO timestamp, e.g. invite expiry (the raw invite token is never stored). */
   expiresAt?: string;
   /** Bulk import counters and source filename. */
@@ -672,6 +682,7 @@ export const credentialsSchema = z.object({
 });
 
 // inviteOnly=true: no initial password; the server creates a disabled account plus a one-time 72h activation link.
+// ssoOnly=true: no initial password; the server creates an active account with an unguessable random hash for SSO login.
 export const accountCreateSchema = credentialsSchema
   .extend({
     name: z.string().trim().min(1, "请输入姓名").max(80, "姓名最多 80 个字符"),
@@ -680,13 +691,27 @@ export const accountCreateSchema = credentialsSchema
     email: optionalEmailSchema,
     company: optionalCompanySchema,
     inviteOnly: z.boolean().optional(),
+    ssoOnly: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
-    if (!value.inviteOnly && (!value.password || value.password.length < 10)) {
+    if (!value.inviteOnly && !value.ssoOnly && (!value.password || value.password.length < 10)) {
       ctx.addIssue({ code: "custom", path: ["password"], message: "密码至少 10 位" });
     }
   });
 export type AccountCreateInput = z.infer<typeof accountCreateSchema>;
+
+export const FEISHU_OPEN_ID_RE = /^[A-Za-z0-9_-]{4,128}$/;
+
+export const feishuIdentitySchema = z
+  .object({
+    openId: z
+      .string()
+      .trim()
+      .max(128, "飞书 open_id 最多 128 个字符")
+      .refine((v) => v === "" || FEISHU_OPEN_ID_RE.test(v), "飞书 open_id 格式不正确"),
+  })
+  .strict();
+export type FeishuIdentityInput = z.infer<typeof feishuIdentitySchema>;
 
 export const accountPatchSchema = z
   .object({

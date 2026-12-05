@@ -127,7 +127,8 @@ Starter 飞书企业登录实现（`apps/server/src/core/feishu.ts`，2026-11-24
 - **协议与接口**：复用 `console_oidc_state` 与 `console_auth_identity`（不改库表），通过 `accounts.feishu.cn/open-apis/authen/v1/authorize`（PKCE S256）、`POST /open-apis/authen/v2/oauth/token` 与 `GET /open-apis/authen/v1/user_info` 完成身份核验，会话签发后立即丢弃飞书 `access_token`。
 - **租户强校验**：必须配置 `AUTH_FEISHU_TENANT_KEY`；若上游返回的 `data.tenant_key` 不一致，立即拒绝并写 `auth.sso_failed`（`tenant_forbidden`）。
 - **双映射模式**：默认 `AUTH_FEISHU_AUTO_PROVISION=false` 仅匹配已绑定 `open_id` 或匹配企业邮箱的已有启用账户；设为 `true` 时，在验证企业租户通过后为首次登录成员自动创建 `role="member"` 账户（写 `account.create` 与 `auth.sso_login` 审计）；已有账户若已被停用（`active=false`）始终返回 `inactive`，绝不绕过停用状态重建。
-- **防锁死双登录形态**：`AUTH_PASSWORD_LOGIN_ENABLED=false` 仅在至少有一个可用 SSO 提供方时生效；生效时 `GET /console/auth/providers` 附加 `passwordLoginDisabled: true` 供登录页隐藏口令表单，同时 `POST /console/login` 服务端返回 `403 AUTH_PASSWORD_DISABLED`。
+- **防锁死双登录形态**：`AUTH_PASSWORD_LOGIN_ENABLED=false` 仅在至少有一个可用 SSO 提供方时生效；生效时 `GET /console/auth/providers` 附加 `passwordLoginDisabled: true` 供登录页消除首帧闪烁并隐藏口令表单，`POST /console/login` 服务端返回 `403 AUTH_PASSWORD_DISABLED`；`GET/PATCH /console/me` 同步返回 `passwordLoginDisabled: true`，前端自动在 `/settings` 隐藏「修改密码」卡片、在 `/accounts` 隐藏「重置密码 / 生成激活链接」并在「新增账户」切至免密 `ssoOnly: true` 模式。
+- **未匹配飞书 `open_id` 闭环绑定**：首次飞书登录未匹配账户时，`auth.sso_failed` 审计记录写入飞书显示名、`email ?? open_id` 及 `detail.openId`（应用级非敏感标识）；具备 `accounts:manage` 权限的管理员可在 `/accounts` 详情抽屉通过 `PUT /console/accounts/:id/feishu-identity`（独占 `ADMIN_LOCK` 事务、同事务写 `account.feishu_bind` / `account.feishu_unbind` 审计、重复绑定冲突返回 `409`）直接完成绑定或解绑，无需手工操作数据库。
 
 OAuth 必须包含：
 
@@ -333,7 +334,7 @@ localStorage：
 
 ## 本人资料与密码
 
-- `GET /console/me`：返回当前登录账户基础资料（`id`、`username`、`name`、`role`、`active`、`email`、`company`）及实时生效权限 `permissions`（Bearer 密钥调用返回 `role ∩ scopes` 交集）、`authType` 与 `actorSource`。
+- `GET /console/me`：返回当前登录账户基础资料（`id`、`username`、`name`、`role`、`active`、`email`、`company`）、实时生效权限 `permissions`（Bearer 密钥调用返回 `role ∩ scopes` 交集）、`authType`、`actorSource` 与 `passwordLoginDisabled`（标识当前是否处于纯单点登录模式）。
 - `PATCH /console/me`：严格模式接受 `{ name?, email?, company? }`（至少一项，空字符串清空邮箱或公司，`role`、`active`、`username`、`id` 一律拒绝）；在行锁事务内更新并写 `profile.update` 审计（修改 `name` 记录 `from`/`to`，修改邮箱或公司仅在 `fields` 中记录字段名，不记录具体内容）。
 - `POST /console/me/password`：要求浏览器 Cookie 会话（`requireCookieSession`，拒绝 Bearer 调用），严格模式接受 `{ current, password }`（新密码 `10–256` 位且不能与当前密码相同）；在 `ADMIN_LOCK` 事务内复核启用状态、有效会话与当前密码（当前密码错误返回 `400 AUTH_PASSWORD_MISMATCH` 且不写审计），写入新哈希后删除该账户全部会话、吊销全部有效个人 API 密钥、写 `profile.password_change` 审计并清除 Cookie。
 - `GET /console/me/sessions`、`POST /console/me/sessions/revoke-others`、`DELETE /console/me/sessions/:id` 与 `/console/me/tokens*` 均要求浏览器 Cookie 会话。

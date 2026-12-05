@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { accountCreateSchema, feishuIdentitySchema } from "@optimax-starter/api";
 import {
   buildFeishuAuthorizeUrl,
   getFeishuConfig,
@@ -255,5 +256,40 @@ describe("verifyFeishuCode against Feishu OAuth endpoints", () => {
         code: "token_failed",
       });
     }
+  });
+});
+
+describe("SSO-only account creation & Feishu open_id binding contracts", () => {
+  it("allows passwordless account creation when ssoOnly=true while keeping password mandatory by default", () => {
+    const ssoOnlyParsed = accountCreateSchema.safeParse({
+      name: "飞书成员",
+      username: "feishu_member",
+      role: "member",
+      ssoOnly: true,
+    });
+    expect(ssoOnlyParsed.success).toBe(true);
+
+    const missingPassword = accountCreateSchema.safeParse({
+      name: "普通成员",
+      username: "normal_member",
+      role: "member",
+    });
+    expect(missingPassword.success).toBe(false);
+
+    const inviteOnlyParsed = accountCreateSchema.safeParse({
+      name: "邀请成员",
+      username: "invite_member",
+      role: "member",
+      inviteOnly: true,
+    });
+    expect(inviteOnlyParsed.success).toBe(true);
+  });
+
+  it("validates app-scoped Feishu open_id and allows empty string for unbinding", () => {
+    expect(feishuIdentitySchema.safeParse({ openId: "ou_a1b2c3d4e5f6" }).success).toBe(true);
+    expect(feishuIdentitySchema.safeParse({ openId: "  " }).success).toBe(true);
+    expect(feishuIdentitySchema.safeParse({ openId: "bad" }).success).toBe(false);
+    expect(feishuIdentitySchema.safeParse({ openId: "ou_with space" }).success).toBe(false);
+    expect(feishuIdentitySchema.safeParse({ openId: "ou_ok", extra: 1 }).success).toBe(false);
   });
 });

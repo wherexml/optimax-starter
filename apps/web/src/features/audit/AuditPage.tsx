@@ -181,6 +181,7 @@ function describeAuth(row: AuditEntry): string | null {
   const parts: string[] = [];
   if (typeof d.provider === "string") parts.push(`身份源：${d.provider}`);
   if (typeof d.reason === "string") parts.push(`原因：${REASON_LABELS[d.reason] ?? d.reason}`);
+  if (typeof d.openId === "string" && d.openId) parts.push(`open_id：${d.openId}`);
   if (row.action === "account.invite_create" && typeof d.expiresAt === "string") {
     parts.push(`有效期至 ${formatAuditTime(d.expiresAt)}`);
   }
@@ -214,6 +215,9 @@ function describe(row: AuditEntry) {
     }
     if (typeof d.model === "string") parts.push(`模型：${d.model}`);
     return parts.join("；") || "已应用自然语言筛选";
+  }
+  if (row.action === "account.feishu_bind" || row.action === "account.feishu_unbind") {
+    return typeof d.openId === "string" && d.openId ? `open_id：${d.openId}` : "—";
   }
   const parts: string[] = [];
   if (d.cleared === true) parts.push("已清空配置");

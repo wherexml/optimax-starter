@@ -3,7 +3,7 @@
 // `bun run gen:module` registers new modules before the marker line at the end of the object.
 
 export const AUDIT_FIELD_LABELS: Record<string, Record<string, string>> = {
-  account: { name: "姓名", email: "邮箱", company: "公司" },
+  account: { name: "姓名", email: "邮箱", company: "公司", feishuOpenId: "飞书 open_id" },
   profile: { name: "姓名", email: "邮箱", company: "公司" },
   auth: { email: "邮箱" },
   // @starter:example-assets-start
@@ -26,6 +26,7 @@ const AUDIT_SUMMARY_FIELD_LABELS: Record<string, string> = {
   domain: "业务域",
   owner: "责任团队",
   stage: "登记状态",
+  feishuOpenId: "飞书 open_id",
 };
 
 /** Baseline summary label for the table/CSV 「字段：…」 text. */

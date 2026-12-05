@@ -5,11 +5,18 @@ import {
   INVITE_TTL_HOURS,
   accountCreateSchema,
   accountPatchSchema,
+  feishuIdentitySchema,
   passwordResetSchema,
   type AccountInviteLink,
   type ActorSource,
 } from "@optimax-starter/api";
-import { accountInvites, accounts, apiTokens, sessions } from "@optimax-starter/db/schema/console";
+import {
+  accountInvites,
+  accounts,
+  apiTokens,
+  authIdentities,
+  sessions,
+} from "@optimax-starter/db/schema/console";
 import { hashPassword } from "../password";
 import { db } from "../services";
 import { audit, buildAuditChanges } from "../core/audit";
@@ -89,28 +96,42 @@ async function issueInvite(
 
 export const accountsRoutes = new Hono<Env>()
   .get("/accounts", requirePermission("accounts:read"), async (c) => {
-    const [rows, live] = await Promise.all([
+    const [rows, live, feishuRows] = await Promise.all([
       db.select(profileFields).from(accounts).orderBy(accounts.id),
       db
         .select({ account: sessions.account, n: count() })
         .from(sessions)
         .where(gt(sessions.expires, new Date()))
         .groupBy(sessions.account),
+      db
+        .select({ accountId: authIdentities.accountId, subject: authIdentities.subject })
+        .from(authIdentities)
+        .where(eq(authIdentities.provider, "feishu")),
     ]);
     const online = new Map(live.map((r) => [r.account, Number(r.n)]));
-    return c.json(rows.map((r) => ({ ...r, sessions: online.get(r.id) ?? 0 })));
+    const feishuMap = new Map(feishuRows.map((r) => [r.accountId, r.subject]));
+    return c.json(
+      rows.map((r) => ({
+        ...r,
+        sessions: online.get(r.id) ?? 0,
+        feishuOpenId: feishuMap.get(r.id) ?? null,
+      })),
+    );
   })
   .post(
     "/accounts",
     requirePermission("accounts:manage"),
     jsonBody(accountCreateSchema, "请检查姓名、账户、初始密码及资料格式"),
     async (c) => {
-      const { password, email, company, inviteOnly, ...info } = c.req.valid("json");
+      const { password, email, company, inviteOnly, ssoOnly, ...info } = c.req.valid("json");
       const nextEmail = email?.trim() || null;
       const nextCompany = company?.trim() || null;
-      // Invite-only accounts get an unguessable throwaway password and stay disabled until activated.
+      const isInvite = Boolean(inviteOnly && !ssoOnly);
+      const noPassword = Boolean(isInvite || ssoOnly);
+      // Invite-only and SSO-only accounts get an unguessable throwaway password hash.
+      // Invite-only accounts stay disabled until activated; SSO-only accounts are active immediately.
       const hash = await hashPassword(
-        inviteOnly ? randomBytes(32).toString("hex") : (password as string),
+        noPassword ? randomBytes(32).toString("hex") : (password as string),
       );
       return guarded(c, async () => {
         const added = await db.transaction(async (tx) => {
@@ -125,7 +146,7 @@ export const accountsRoutes = new Hono<Env>()
               email: nextEmail,
               company: nextCompany,
               hash,
-              ...(inviteOnly ? { active: false } : {}),
+              ...(isInvite ? { active: false } : {}),
             })
             .onConflictDoNothing()
             .returning(profileFields);
@@ -138,13 +159,13 @@ export const accountsRoutes = new Hono<Env>()
             role: row.role,
             ...(extraFields.length ? { fields: extraFields } : {}),
           }, c.get("actor").actorSource);
-          const invite = inviteOnly
+          const invite = isInvite
             ? await issueInvite(tx, self, row, c.get("actor").actorSource)
             : null;
           return { row, invite };
         });
         return c.json(
-          { ...added.row, sessions: 0, ...(added.invite ?? {}) },
+          { ...added.row, sessions: 0, feishuOpenId: null, ...(added.invite ?? {}) },
           201,
         );
       });
@@ -394,6 +415,86 @@ export const accountsRoutes = new Hono<Env>()
           return issueInvite(tx, self, target, c.get("actor").actorSource);
         });
         return c.json(link, 201);
+      });
+    },
+  )
+  .put(
+    "/accounts/:id/feishu-identity",
+    requirePermission("accounts:manage"),
+    jsonBody(feishuIdentitySchema, "飞书 open_id 格式不正确"),
+    async (c) => {
+      const id = parsePositiveId(c.req.param("id"));
+      if (!id) return errorJson(c, 400, "无效的账户");
+      const { openId } = c.req.valid("json");
+      const nextOpenId = openId || null;
+      const actor = c.get("actor");
+      return guarded(c, async () => {
+        const result = await db.transaction(async (tx) => {
+          const self = await lockPermission(tx, actor.id, "accounts:manage", EXCLUSIVE);
+          const [target] = await tx
+            .select(profileFields)
+            .from(accounts)
+            .where(eq(accounts.id, id))
+            .for("update");
+          if (!target) throw new Refusal(404, "账户不存在");
+          if (self.role !== "super_admin" && target.id !== self.id && target.role !== "member") {
+            throw new Refusal(403, "普通管理员仅可维护成员账户");
+          }
+          const [existing] = await tx
+            .select({ id: authIdentities.id, subject: authIdentities.subject })
+            .from(authIdentities)
+            .where(and(eq(authIdentities.accountId, id), eq(authIdentities.provider, "feishu")));
+          const prevOpenId = existing?.subject ?? null;
+          if (prevOpenId === nextOpenId) {
+            return { feishuOpenId: prevOpenId };
+          }
+          if (nextOpenId === null) {
+            await tx
+              .delete(authIdentities)
+              .where(and(eq(authIdentities.accountId, id), eq(authIdentities.provider, "feishu")));
+            await audit(
+              tx,
+              "account.feishu_unbind",
+              self,
+              target,
+              {
+                ...(prevOpenId ? { openId: prevOpenId } : {}),
+                changes: [{ field: "feishuOpenId", from: prevOpenId, to: null }],
+              },
+              actor.actorSource,
+            );
+            return { feishuOpenId: null };
+          }
+          const [conflict] = await tx
+            .select({ accountId: authIdentities.accountId })
+            .from(authIdentities)
+            .where(and(eq(authIdentities.provider, "feishu"), eq(authIdentities.subject, nextOpenId)));
+          if (conflict && conflict.accountId !== id) {
+            throw new Refusal(409, "该飞书 open_id 已绑定其他账户");
+          }
+          await tx
+            .delete(authIdentities)
+            .where(and(eq(authIdentities.accountId, id), eq(authIdentities.provider, "feishu")));
+          await tx.insert(authIdentities).values({
+            accountId: id,
+            provider: "feishu",
+            subject: nextOpenId,
+            email: target.email ?? null,
+          });
+          await audit(
+            tx,
+            "account.feishu_bind",
+            self,
+            target,
+            {
+              openId: nextOpenId,
+              changes: [{ field: "feishuOpenId", from: prevOpenId, to: nextOpenId }],
+            },
+            actor.actorSource,
+          );
+          return { feishuOpenId: nextOpenId };
+        });
+        return c.json(result);
       });
     },
   );

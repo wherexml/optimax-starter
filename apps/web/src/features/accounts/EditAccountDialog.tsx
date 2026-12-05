@@ -10,6 +10,7 @@ import {
   optionalCompanySchema,
   optionalEmailSchema,
 } from "@optimax-starter/api";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { FormDialog } from "@/components/ui/FormDialog";
 import {
   FieldHint,
@@ -267,13 +268,9 @@ export function EditAccountDialog({
           </FormSection>
 
           {confirmRole && (
-            <p
-              role="alert"
-              className="m-0 rounded-lg border-[0.5px] border-[color:var(--warning-foreground)]/25 bg-[var(--warning)] px-3.5 py-2.5 text-sm leading-5 text-[var(--warning-foreground)]"
-            >
-              {`${account.name} 的系统角色将从「${getRoleLabel(initialRole)}」变更为「${getRoleLabel(role)}」。`}
-              再次点击“确认更改角色”生效。
-            </p>
+            <AlertBanner tone="warning">
+              {`${account.name} 的系统角色将从「${getRoleLabel(initialRole)}」变更为「${getRoleLabel(role)}」。再次点击「确认更改角色」生效。`}
+            </AlertBanner>
           )}
           {form.formState.errors.root && (
             <p role="alert" className="m-0 text-xs font-medium leading-[18px] text-destructive">

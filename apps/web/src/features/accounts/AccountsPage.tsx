@@ -17,13 +17,14 @@ import { getRoleLabel, hasPermission, useAccount } from "@/features/auth/session
 import { parseAccountSearch } from "@/features/filters/search";
 import { usePersistedFilters } from "@/hooks/usePersistedFilters";
 import { downloadCsv } from "@/lib/csv";
+import { BindFeishuDialog } from "./BindFeishuDialog";
 import { CreateAccountDialog } from "./CreateAccountDialog";
 import { EditAccountDialog } from "./EditAccountDialog";
 import { InviteLinkDialog, type InviteLinkResult } from "./InviteLinkDialog";
 import { ResetPasswordDialog } from "./ResetPasswordDialog";
 
 const route = getRouteApi("/accounts");
-type Kind = "detail" | "edit" | "password" | "invite" | "revoke" | "disable";
+type Kind = "detail" | "edit" | "feishu" | "password" | "invite" | "revoke" | "disable";
 type Pending = { kind: Kind; row: Account } | null;
 const PERSIST = ["status", "role"] as const;
 const FIELDS: FilterField[] = [
@@ -73,7 +74,8 @@ export function AccountsPage() {
     cache = useQueryClient(),
     canRead = hasPermission(me.data, "accounts:read"),
     canManage = hasPermission(me.data, "accounts:manage"),
-    isSuperAdmin = me.data?.role === "super_admin";
+    isSuperAdmin = me.data?.role === "super_admin",
+    passwordDisabled = Boolean(me.data?.passwordLoginDisabled);
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [recentIds, setRecentIds] = useState<number[]>([]);
@@ -377,6 +379,7 @@ export function AccountsPage() {
       {adding && (
         <CreateAccountDialog
           trigger={trigger.current}
+          ssoOnlyMode={passwordDisabled}
           close={(created) => {
             setAdding(false);
             if (!created) return;
@@ -427,24 +430,36 @@ export function AccountsPage() {
                   >
                     编辑
                   </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openFromDetail("feishu", target)}
+                  >
+                    飞书绑定
+                  </Button>
                   {!targetSelf && (
                     <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openFromDetail("password", target)}
-                      >
-                        重置密码
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openFromDetail("invite", target)}
-                      >
-                        生成激活链接
-                      </Button>
+                      {!passwordDisabled && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openFromDetail("password", target)}
+                          >
+                            重置密码
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openFromDetail("invite", target)}
+                          >
+                            生成激活链接
+                          </Button>
+                        </>
+                      )}
                       <Button
                         type="button"
                         variant="outline"
@@ -516,6 +531,15 @@ export function AccountsPage() {
             </DetailField>
             <DetailField label="邮箱">{target.email || "未填写"}</DetailField>
             <DetailField label="公司或团队">{target.company || "未填写"}</DetailField>
+            <DetailField label="飞书 open_id" fullWidth>
+              {target.feishuOpenId ? (
+                <span className="font-mono text-xs text-foreground break-all">
+                  {target.feishuOpenId}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">未绑定</span>
+              )}
+            </DetailField>
           </DetailSection>
           <DetailSection title="角色与状态">
             <DetailField label="角色">{getRoleLabel(target.role)}</DetailField>
@@ -535,6 +559,13 @@ export function AccountsPage() {
         <EditAccountDialog
           account={target}
           self={target.id === me.data?.id}
+          trigger={returnFocus.current}
+          close={(message) => void finish(message)}
+        />
+      )}
+      {pending?.kind === "feishu" && target && (
+        <BindFeishuDialog
+          account={target}
           trigger={returnFocus.current}
           close={(message) => void finish(message)}
         />
